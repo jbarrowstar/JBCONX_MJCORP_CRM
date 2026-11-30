@@ -12,8 +12,22 @@ import {
   X,
   Target
 } from 'lucide-react';
-import { Agent } from '@shared/types';
 import { formatDate } from '@shared/utils';
+
+interface Agent {
+  id: string;
+  agentCode: string;
+  name: string;
+  email: string;
+  phone: string;
+  teamId?: string;
+  teamName: string;
+  joiningDate: string;
+  status: 'ACTIVE' | 'ON_LEAVE';
+  targetLeadsMonthly: number;
+  completedVisitsCount: number;
+  conversionCount: number;
+}
 
 const initialAgents: Agent[] = [
   {
@@ -173,7 +187,7 @@ export const AgentManagementPage: React.FC = () => {
               <div className="flex items-start justify-between">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-[#A3CEF1] text-[#274C77] font-bold flex items-center justify-center text-sm shadow-inner">
-                    {agent.name.split(' ').map(n => n[0]).join('')}
+                    {agent.name.split(' ').map((n: string) => n[0]).join('')}
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-slate-900 leading-tight">{agent.name}</h3>

@@ -71,7 +71,7 @@ export const SettingsPage: React.FC = () => {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs font-bold text-slate-800">Strict GPS Radius Enforcement</p>
-                <p className="text-[11px] text-slate-500">Require mobile agents to be within 200m of customer address to verify visits.</p>
+                <p className="text-[11px] text-slate-500">Require mobile Pilots to be within 200m of customer address to verify visits.</p>
               </div>
               <input
                 type="checkbox"
@@ -84,7 +84,7 @@ export const SettingsPage: React.FC = () => {
             <div className="flex items-start justify-between pt-3 border-t border-slate-100">
               <div>
                 <p className="text-xs font-bold text-slate-800">Automated Lead Assignment Algorithm</p>
-                <p className="text-[11px] text-slate-500">Auto-route inbound web and cold leads to the nearest regional squad agent.</p>
+                <p className="text-[11px] text-slate-500">Auto-route inbound web and cold leads to the nearest regional squad Pilot.</p>
               </div>
               <input
                 type="checkbox"

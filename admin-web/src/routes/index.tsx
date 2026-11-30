@@ -9,6 +9,9 @@ import { AdminLayout } from '../components/layout/AdminLayout';
 
 import { AdminDashboardPage } from '../features/dashboard/AdminDashboardPage';
 import { LeadManagementPage } from '../features/leads/LeadManagementPage';
+import { LeadPipelinePage } from '../features/leads/LeadPipelinePage';
+import { CampaignsPage } from '../features/campaigns/CampaignsPage';
+import { IntegrationsPage } from '../features/integrations/IntegrationsPage';
 import { StaffManagementPage } from '../features/staff/StaffManagementPage';
 import { TeamManagementPage } from '../features/teams/TeamManagementPage';
 import { FieldTrackingPage } from '../features/tracking/FieldTrackingPage';
@@ -27,11 +30,13 @@ export const AppRoutes: React.FC = () => {
     <Routes>
       <Route path="/login" element={signedIn ? <Navigate to="/admin/dashboard" replace /> : <LoginPage />} />
 
-      {/* Everything under /admin requires a signed-in management role. Field agents use the mobile app. */}
+      {/* Everything under /admin requires a signed-in management role. Pilots use the mobile app. */}
       <Route path="/admin" element={<RequireRole roles={['super_admin', 'marketing_manager', 'team_leader']} children={<AdminLayout />} />}>
         <Route index element={<Navigate to="/admin/dashboard" replace />} />
         <Route path="dashboard" element={<AdminDashboardPage />} />
         <Route path="leads" element={<LeadManagementPage />} />
+        <Route path="pipeline" element={<LeadPipelinePage />} />
+        <Route path="campaigns" element={<CampaignsPage />} />
         <Route path="staff" element={<StaffManagementPage />} />
         <Route path="agents" element={<Navigate to="/admin/staff" replace />} />
         <Route path="teams" element={<TeamManagementPage />} />
@@ -41,6 +46,14 @@ export const AppRoutes: React.FC = () => {
         <Route path="followups" element={<FollowupsPage />} />
         <Route path="onboarding" element={<OnboardingPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route
+          path="integrations"
+          element={
+            <RequireRole roles={['super_admin', 'marketing_manager']}>
+              <IntegrationsPage />
+            </RequireRole>
+          }
+        />
         <Route
           path="settings"
           element={

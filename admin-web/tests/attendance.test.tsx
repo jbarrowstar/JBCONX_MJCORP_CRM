@@ -36,7 +36,7 @@ describe('attendance monitoring (live data)', () => {
   it('shows real check-ins with times, location link, hours and status; no preview banner', async () => {
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/attendance');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: a.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: a.name }));
     const row = await rowFor(a.name);
     expect(within(row).getByText('Half day')).toBeInTheDocument(); // checked out within a minute: under a full day
     const link = within(row).getAllByRole('link')[0];
@@ -50,7 +50,7 @@ describe('attendance monitoring (live data)', () => {
   it('an agent who has not checked out is shown as still checked in', async () => {
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/attendance');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: b.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: b.name }));
     const row = await rowFor(b.name);
     expect(within(row).getByText('Still checked in')).toBeInTheDocument();
     expect(within(row).getByText('Present')).toBeInTheDocument();
@@ -99,8 +99,8 @@ describe('manager actions', () => {
     await ctx.user.click(await screen.findByRole('button', { name: /mark attendance/i }));
     const dialog = await screen.findByRole('dialog', { name: 'Mark attendance' });
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(await within(dialog).findByText('Choose an agent.')).toBeInTheDocument();
-    const sel = within(dialog).getByLabelText('Agent');
+    expect(await within(dialog).findByText('Choose a Pilot.')).toBeInTheDocument();
+    const sel = within(dialog).getByLabelText('Pilot');
     await ctx.user.selectOptions(sel, await within(sel).findByRole('option', { name: new RegExp(victim.name) }));
     fireEvent.change(within(dialog).getByLabelText('Date'), { target: { value: dayKey(-2) } });
     await ctx.user.selectOptions(within(dialog).getByLabelText('Status'), 'absent');
@@ -116,7 +116,7 @@ describe('manager actions', () => {
     const ctx = renderApp('/admin/attendance');
     await ctx.user.click(await screen.findByRole('button', { name: /mark attendance/i }));
     const dialog = await screen.findByRole('dialog', { name: 'Mark attendance' });
-    const sel = within(dialog).getByLabelText('Agent');
+    const sel = within(dialog).getByLabelText('Pilot');
     await ctx.user.selectOptions(sel, await within(sel).findByRole('option', { name: new RegExp(a.name) }));
     await ctx.user.selectOptions(within(dialog).getByLabelText('Status'), 'absent'); // date defaults to today (org timezone)
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Save' }));
@@ -129,7 +129,7 @@ describe('manager actions', () => {
     expect((await call('/attendance/check-in', { method: 'POST', token: await loginApi(forgot.email), body: GPS })).status).toBe(201);
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/attendance');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: forgot.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: forgot.name }));
     const row = await rowFor(forgot.name);
     await ctx.user.click(within(row).getByRole('button', { name: /fix check-out/i }));
     const dialog = await screen.findByRole('dialog', { name: new RegExp(`Fix check-out — ${forgot.name}`) });
@@ -157,7 +157,7 @@ describe('location flags', () => {
       expect(ci.status).toBe(201);
       await loginAsToken(w.manager.email);
       const ctx = renderApp('/admin/attendance');
-      await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: far.name }));
+      await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: far.name }));
       const row = await rowFor(far.name);
       expect(within(row).getByText(/Outside area · \d+ m/)).toBeInTheDocument();
       expect(within(row).getByText(/Low accuracy · ±900 m/)).toBeInTheDocument();

@@ -39,7 +39,7 @@ export const AssignLeadModal: React.FC<Props> = ({ leads, onClose, onDone }) => 
     setError(null);
     setFailures([]);
     if (!agentId && !teamId && !(!bulk && first.assignedAgentId)) {
-      setError('Choose a team or an agent.');
+      setError('Choose a team or a Pilot.');
       return;
     }
     try {
@@ -84,9 +84,9 @@ export const AssignLeadModal: React.FC<Props> = ({ leads, onClose, onDone }) => 
           </div>
         )}
         <div>
-          <label htmlFor="al-agent" className="label">Agent</label>
+          <label htmlFor="al-agent" className="label">Pilot</label>
           <select id="al-agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={input}>
-            <option value="">{bulk ? 'Team only (no specific agent)' : 'Unassign / team only'}</option>
+            <option value="">{bulk ? 'Team only (no specific Pilot)' : 'Unassign / team only'}</option>
             {agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}{a.team ? ` — ${a.team.name}` : ''}</option>)}
           </select>
         </div>

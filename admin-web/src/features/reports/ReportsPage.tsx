@@ -5,19 +5,22 @@ import { LEAD_STATUS_LABELS, PRIORITY_LABELS, type LeadStatusValue, type Priorit
 import { errorMessage } from '@shared/api/errors';
 import { RANGE_PRESETS, customRange, hours, presetRange, type DateRangeInput } from '@shared/api/reports';
 import { EmptyState, ErrorState, Spinner } from '../../components/common/States';
+import { SOCIAL_PLATFORM_LABELS, type SocialPlatformValue } from '@shared/api/crm';
 import { useAppSelector } from '../../redux/hooks';
 import {
-  useGetAgentPerformanceQuery, useGetAttendanceSummaryQuery, useGetLeadFunnelQuery, useGetOnboardingProgressQuery,
+  useGetAgentPerformanceQuery, useGetAttendanceSummaryQuery, useGetCampaignPerformanceQuery,
+  useGetLeadFunnelQuery, useGetOnboardingProgressQuery,
   useGetTeamPerformanceQuery, useGetVisitSummaryQuery,
 } from '../../redux/services/dashboardApi';
 import { useListTeamsQuery } from '../../redux/services/teamApi';
 import { CountList, DataTable, StatBlock, type Column } from './ReportParts';
 import { CHART, ChartLegend, ChartTooltip, axisProps } from '../../components/charts/chartTheme';
 
-type Tab = 'teams' | 'agents' | 'attendance' | 'visits' | 'onboarding' | 'funnel';
+type Tab = 'teams' | 'agents' | 'campaigns' | 'attendance' | 'visits' | 'onboarding' | 'funnel';
 const TABS: { id: Tab; label: string }[] = [
   { id: 'teams', label: 'Team performance' },
-  { id: 'agents', label: 'Agent performance' },
+  { id: 'agents', label: 'Pilot performance' },
+  { id: 'campaigns', label: 'Campaigns' },
   { id: 'attendance', label: 'Attendance' },
   { id: 'visits', label: 'Customer visits' },
   { id: 'onboarding', label: 'Onboarding' },
@@ -47,6 +50,7 @@ export const ReportsPage: React.FC = () => {
 
   const teamPerf = useGetTeamPerformanceQuery(args, { skip: skip || tab !== 'teams' });
   const agentPerf = useGetAgentPerformanceQuery(args, { skip: skip || tab !== 'agents' });
+  const campaignPerf = useGetCampaignPerformanceQuery(args, { skip: skip || tab !== 'campaigns' });
   const attendance = useGetAttendanceSummaryQuery(args, { skip: skip || tab !== 'attendance' });
   const visits = useGetVisitSummaryQuery(args, { skip: skip || tab !== 'visits' });
   const onboarding = useGetOnboardingProgressQuery(args, { skip: skip || tab !== 'onboarding' });
@@ -59,7 +63,7 @@ export const ReportsPage: React.FC = () => {
   const teamCols: Column<NonNullable<typeof teamPerf.data>['teams'][number]>[] = [
     { key: 'name', label: 'Team', render: (r) => <span className="cell-primary">{r.name}</span>, csv: (r) => r.name },
     { key: 'leader', label: 'Leader', render: (r) => r.leader?.name ?? '—', csv: (r) => r.leader?.name ?? '' },
-    { key: 'agents', label: 'Agents', render: (r) => r.agents, align: 'right' },
+    { key: 'agents', label: 'Pilots', render: (r) => r.agents, align: 'right' },
     { key: 'total', label: 'Total leads', render: (r) => r.totalLeads, align: 'right' },
     { key: 'open', label: 'Open', render: (r) => r.openLeads, align: 'right' },
     { key: 'converted', label: 'Converted', render: (r) => r.converted, align: 'right' },
@@ -139,14 +143,14 @@ export const ReportsPage: React.FC = () => {
         </Body>
       ) : tab === 'agents' ? (
         <Body q={agentPerf}>
-          {agentPerf.data && (agentPerf.data.agents.length === 0 ? <EmptyState title="No agents in scope" /> : (
+          {agentPerf.data && (agentPerf.data.agents.length === 0 ? <EmptyState title="No Pilots in scope" /> : (
             <DataTable
               rows={agentPerf.data.agents}
               rowKey={(r) => r.agentId}
               testId="agent-report"
-              exportName={file('agent-performance')}
+              exportName={file('pilot-performance')}
               columns={[
-                { key: 'name', label: 'Agent', render: (r) => <div><span className="cell-primary">{r.name}</span>{!r.isActive && <span className="ml-1.5 text-2xs text-slate-400">(inactive)</span>}<div className="cell-code">{r.employeeCode ?? ''}</div></div>, csv: (r) => r.name },
+                { key: 'name', label: 'Pilot', render: (r) => <div><span className="cell-primary">{r.name}</span>{!r.isActive && <span className="ml-1.5 text-2xs text-slate-400">(inactive)</span>}<div className="cell-code">{r.employeeCode ?? ''}</div></div>, csv: (r) => r.name },
                 { key: 'team', label: 'Team', render: (r) => r.team?.name ?? '—', csv: (r) => r.team?.name ?? '' },
                 { key: 'target', label: 'Monthly target', render: (r) => r.monthlyTarget ?? '—', csv: (r) => r.monthlyTarget ?? '', align: 'right' },
                 { key: 'total', label: 'Leads', render: (r) => r.totalLeads, align: 'right' },
@@ -161,16 +165,79 @@ export const ReportsPage: React.FC = () => {
             />
           ))}
         </Body>
+      ) : tab === 'campaigns' ? (
+        <Body q={campaignPerf}>
+          {campaignPerf.data && (
+            <div className="space-y-4">
+              {campaignPerf.data.campaigns.length === 0 ? (
+                <EmptyState title="No campaign leads in this date range" hint="Create a campaign or sync social leads to view campaign attribution." />
+              ) : (
+                <>
+                  <div className="card p-5">
+                    <div className="flex items-center justify-between mb-4">
+                      <h2 className="card-title">Campaign Enquiries vs Conversions</h2>
+                      <ChartLegend items={[{ label: 'Enquiries', color: CHART.primary }, { label: 'Converted', color: CHART.secondary }]} />
+                    </div>
+                    <div className="h-60">
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={campaignPerf.data.campaigns.slice(0, 10)} margin={{ top: 4, right: 8, left: -8, bottom: 0 }}>
+                          <CartesianGrid vertical={false} stroke={CHART.grid} />
+                          <XAxis dataKey="name" {...axisProps} dy={6} />
+                          <YAxis allowDecimals={false} {...axisProps} width={44} />
+                          <Tooltip content={<ChartTooltip />} cursor={{ fill: '#F1F5F9' }} />
+                          <Bar dataKey="totalEnquiries" name="Enquiries" fill={CHART.primary} radius={[4, 4, 0, 0]} maxBarSize={32} />
+                          <Bar dataKey="converted" name="Converted" fill={CHART.secondary} radius={[4, 4, 0, 0]} maxBarSize={32} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                  <DataTable
+                    rows={campaignPerf.data.campaigns}
+                    rowKey={(r) => `${r.campaignId ?? r.name}-${r.platform}`}
+                    testId="campaign-report"
+                    exportName={file('campaign-performance')}
+                    columns={[
+                      { key: 'name', label: 'Campaign', render: (r) => <div><span className="cell-primary">{r.name}</span>{r.campaignCode && <div className="cell-code">{r.campaignCode}</div>}</div>, csv: (r) => r.name },
+                      { key: 'platform', label: 'Platform', render: (r) => SOCIAL_PLATFORM_LABELS[r.platform as SocialPlatformValue] ?? r.platform, csv: (r) => r.platform },
+                      { key: 'enq', label: 'Enquiries', render: (r) => r.totalEnquiries, align: 'right' },
+                      { key: 'contacted', label: 'Contacted', render: (r) => r.contacted, align: 'right' },
+                      { key: 'interested', label: 'Interested', render: (r) => r.interested, align: 'right' },
+                      { key: 'converted', label: 'Converted', render: (r) => r.converted, align: 'right' },
+                      { key: 'lost', label: 'Lost', render: (r) => r.lost, align: 'right' },
+                      { key: 'rate', label: 'Conversion %', render: (r) => `${r.conversionRate}%`, csv: (r) => r.conversionRate, align: 'right' },
+                    ]}
+                  />
+                  {campaignPerf.data.byPlatform.length > 0 && (
+                    <DataTable
+                      rows={campaignPerf.data.byPlatform}
+                      rowKey={(r) => r.platform}
+                      testId="platform-report"
+                      exportName={file('platform-performance')}
+                      columns={[
+                        { key: 'platform', label: 'Platform / Source', render: (r) => <span className="cell-primary">{SOCIAL_PLATFORM_LABELS[r.platform as SocialPlatformValue] ?? r.platform}</span>, csv: (r) => r.platform },
+                        { key: 'enq', label: 'Enquiries', render: (r) => r.totalEnquiries, align: 'right' },
+                        { key: 'contacted', label: 'Contacted', render: (r) => r.contacted, align: 'right' },
+                        { key: 'interested', label: 'Interested', render: (r) => r.interested, align: 'right' },
+                        { key: 'converted', label: 'Converted', render: (r) => r.converted, align: 'right' },
+                        { key: 'rate', label: 'Conversion %', render: (r) => `${r.conversionRate}%`, csv: (r) => r.conversionRate, align: 'right' },
+                      ]}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          )}
+        </Body>
       ) : tab === 'attendance' ? (
         <Body q={attendance}>
-          {attendance.data && (attendance.data.agents.length === 0 ? <EmptyState title="No attendance recorded in this range" hint="Attendance is recorded from the agent mobile app." /> : (
+          {attendance.data && (attendance.data.agents.length === 0 ? <EmptyState title="No attendance recorded in this range" hint="Attendance is recorded from the Pilot mobile app." /> : (
             <DataTable
               rows={attendance.data.agents}
               rowKey={(r) => r.agentId}
               testId="attendance-report"
               exportName={file('attendance-summary')}
               columns={[
-                { key: 'name', label: 'Agent', render: (r) => <span className="cell-primary">{r.name}</span>, csv: (r) => r.name },
+                { key: 'name', label: 'Pilot', render: (r) => <span className="cell-primary">{r.name}</span>, csv: (r) => r.name },
                 { key: 'present', label: 'Present', render: (r) => r.present, align: 'right' },
                 { key: 'half', label: 'Half day', render: (r) => r.halfDay, align: 'right' },
                 { key: 'absent', label: 'Absent', render: (r) => r.absent, align: 'right' },
@@ -207,8 +274,8 @@ export const ReportsPage: React.FC = () => {
                     </div>
                     <CountList title="By outcome" counts={visits.data.byOutcome} testId="visit-outcomes" />
                   </div>
-                  <DataTable rows={visits.data.byAgent} rowKey={(r) => r.agentId} testId="visit-agents" exportName={file('visits-by-agent')}
-                    columns={[{ key: 'name', label: 'Agent', render: (r) => <span className="cell-primary">{r.name}</span>, csv: (r) => r.name }, { key: 'visits', label: 'Visits', render: (r) => r.visits, align: 'right' }]} />
+                  <DataTable rows={visits.data.byAgent} rowKey={(r) => r.agentId} testId="visit-agents" exportName={file('visits-by-pilot')}
+                    columns={[{ key: 'name', label: 'Pilot', render: (r) => <span className="cell-primary">{r.name}</span>, csv: (r) => r.name }, { key: 'visits', label: 'Visits', render: (r) => r.visits, align: 'right' }]} />
                 </>
               )}
             </div>

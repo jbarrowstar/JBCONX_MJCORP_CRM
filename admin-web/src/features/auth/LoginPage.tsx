@@ -48,7 +48,7 @@ export const LoginPage: React.FC = () => {
       if (!isAdminWebRole(result.user.role)) {
         // Field agents work in the mobile app. Revoke the token we just received instead of leaving it alive.
         if (!(import.meta.env.DEV && MOCK_API_ENABLED)) void fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${result.token}` } }).catch(() => undefined);
-        setServerError('This account is for the Field Agent mobile app. Please sign in there.');
+        setServerError('This account is for the Pilot mobile app. Please sign in there.');
         return;
       }
 
@@ -91,7 +91,7 @@ export const LoginPage: React.FC = () => {
             {[
               { icon: Users, title: 'Lead pipeline', text: 'Capture, assign and follow every lead through to conversion.' },
               { icon: MapPinned, title: 'Field operations', text: 'Attendance, customer visits and follow-ups from the field.' },
-              { icon: BarChart3, title: 'Performance insight', text: 'Team and agent reports for confident decisions.' },
+              { icon: BarChart3, title: 'Performance insight', text: 'Team and Pilot reports for confident decisions.' },
             ].map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-3.5">
                 <span className="mt-0.5 w-9 h-9 rounded-lg bg-white/[0.08] ring-1 ring-white/10 flex items-center justify-center flex-shrink-0">

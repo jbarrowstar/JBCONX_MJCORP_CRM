@@ -137,10 +137,10 @@ export const AdminDashboardPage: React.FC = () => {
             <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
               <TodayTile id="overdue" label="Overdue follow-ups" value={d.followUps.overdue} hint={d.followUps.overdue ? 'Needs attention' : 'Nothing overdue'} icon={AlertTriangle} tone={d.followUps.overdue ? 'alert' : 'neutral'} to="/admin/followups" />
               <TodayTile id="due-today" label="Follow-ups due today" value={d.followUps.dueToday} hint={`${d.followUps.pending} pending in total`} icon={Clock} tone="neutral" to="/admin/followups" />
-              <TodayTile id="visits-today" label="Customer visits today" value={d.visits.today} hint="Recorded by field agents" icon={CalendarCheck} tone="neutral" />
+              <TodayTile id="visits-today" label="Customer visits today" value={d.visits.today} hint="Recorded by Pilots" icon={CalendarCheck} tone="neutral" />
               <TodayTile
                 id="attendance"
-                label="Agents checked in today"
+                label="Pilots checked in today"
                 value={`${checkedIn} / ${d.attendanceToday.totalAgents}`}
                 hint={`${d.attendanceToday.notMarked} not marked · ${d.attendanceToday.onLeave} on leave`}
                 icon={UserCheck}
@@ -265,7 +265,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={attendanceRows.some(([, v]) => v > 0) ? attendanceRows.map(([k, v]) => ({ name: k, value: v })) : [{ name: 'No agents', value: 1 }]}
+                          data={attendanceRows.some(([, v]) => v > 0) ? attendanceRows.map(([k, v]) => ({ name: k, value: v })) : [{ name: 'No Pilots', value: 1 }]}
                           dataKey="value"
                           innerRadius={38}
                           outerRadius={54}
@@ -294,7 +294,7 @@ export const AdminDashboardPage: React.FC = () => {
                     ))}
                   </dl>
                 </div>
-                <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100">Attendance is recorded from the agent mobile app (check-in/out arrives in Phase 6/7).</p>
+                <p className="text-xs text-slate-500 mt-5 pt-4 border-t border-slate-100">Attendance is recorded from the Pilot mobile app.</p>
               </div>
             </section>
           </div>

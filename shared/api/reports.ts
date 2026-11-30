@@ -51,12 +51,37 @@ export interface LeadFunnel {
   bySource: { source: string; total: number; converted: number; conversionRate: number }[];
   byPriority: Record<string, number>;
 }
+export interface CampaignPerformanceRow {
+  campaignId: string | null;
+  campaignCode: string | null;
+  name: string;
+  platform: string;
+  status: string;
+  totalEnquiries: number;
+  contacted: number;
+  interested: number;
+  converted: number;
+  lost: number;
+  conversionRate: number;
+}
+export interface PlatformPerformanceRow {
+  platform: string;
+  totalEnquiries: number;
+  contacted: number;
+  interested: number;
+  converted: number;
+  conversionRate: number;
+}
 export interface Ranged<T> { range: { from: string; to: string }; }
 export type TeamPerformanceReport = Ranged<unknown> & { teams: TeamPerformanceRow[] };
 export type AgentPerformanceReport = Ranged<unknown> & { agents: AgentPerformanceRow[] };
 export type AttendanceSummaryReport = Ranged<unknown> & { agents: AttendanceSummaryRow[] };
 export type VisitSummaryReport = Ranged<unknown> & VisitSummary;
 export type LeadFunnelReport = Ranged<unknown> & LeadFunnel;
+export type CampaignPerformanceReport = Ranged<unknown> & {
+  campaigns: CampaignPerformanceRow[];
+  byPlatform: PlatformPerformanceRow[];
+};
 
 export const RANGE_PRESETS = [
   { id: '7', label: 'Last 7 days', days: 7 },

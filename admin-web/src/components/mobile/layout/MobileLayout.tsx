@@ -35,7 +35,7 @@ export const MobileLayout: React.FC = () => {
       <aside className="hidden md:flex flex-col w-64 bg-white border-r border-slate-200 flex-shrink-0 min-h-screen shadow-sm">
         {/* Brand Header */}
         <div className={`h-16 flex items-center px-5 border-b border-slate-100 bg-gradient-to-r ${themeConfig.headerGrad} shadow-sm`}>
-          <JBConXLogo size="md" variant="light" tagline="FIELD AGENT PORTAL" />
+          <JBConXLogo size="md" variant="light" tagline="PILOT PORTAL" />
         </div>
 
         {/* User Card */}
@@ -45,11 +45,11 @@ export const MobileLayout: React.FC = () => {
               className="w-10 h-10 rounded-xl text-white font-black flex items-center justify-center text-sm shadow-md"
               style={{ backgroundColor: themeConfig.secondary }}
             >
-              {user?.name?.[0] || 'A'}
+              {user?.name?.[0] || 'P'}
             </div>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-slate-900 truncate">{user?.name}</p>
-              <p className="text-[11px] text-slate-500 truncate">{user?.teamName || 'Northern Squad'}</p>
+              <p className="text-[11px] text-slate-500 truncate">{user?.team?.name || 'Northern Squad'}</p>
             </div>
           </div>
         </div>
@@ -110,7 +110,7 @@ export const MobileLayout: React.FC = () => {
 
         {/* Mobile Top Header (with Official JBConX Logo) */}
         <div className="md:hidden flex items-center justify-between p-3 bg-white border-b border-slate-200">
-          <JBConXLogo size="sm" variant="dark" tagline="AGENT" />
+          <JBConXLogo size="sm" variant="dark" tagline="PILOT" />
           <MobileThemeSelector />
         </div>
 

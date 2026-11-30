@@ -1,22 +1,24 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Search, Plus, Download, Filter, UserCog, ArrowUpDown, X } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Search, Plus, Download, Upload, Filter, UserCog, ArrowUpDown, X, KanbanSquare } from 'lucide-react';
 import { LeadStatusBadge, PriorityBadge } from '@shared/components/LeadBadges';
 import {
-  LEAD_STATUSES, LEAD_STATUS_LABELS, PRIORITIES, PRIORITY_LABELS, formatDateTime, type LeadDto, type PriorityValue,
+  LEAD_STATUSES, LEAD_STATUS_LABELS, PIPELINE_STAGE_LABELS, PRIORITIES, PRIORITY_LABELS,
+  SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABELS, formatDateTime,
+  type LeadDto, type PriorityValue, type SocialPlatformValue,
 } from '@shared/api/crm';
 import { errorMessage } from '@shared/api/errors';
 import { Pagination } from '../../components/common/Pagination';
 import { EmptyState, ErrorState, Spinner } from '../../components/common/States';
 import { useDebounced } from '../../hooks/useDebounced';
 import { useAppSelector } from '../../redux/hooks';
-import { useGetPublicSettingsQuery, useListLeadsQuery } from '../../redux/services/crmApi';
+import { useGetPublicSettingsQuery, useListCampaignsQuery, useListLeadsQuery } from '../../redux/services/crmApi';
 import type { LeadQuery } from '../../redux/services/crmApi';
 import { useListStaffQuery } from '../../redux/services/staffApi';
 import { useListTeamsQuery } from '../../redux/services/teamApi';
-import { exportToCSV } from '../../utils/exportUtils';
 import { AssignLeadModal } from './AssignLeadModal';
 import { LeadDetailDrawer } from './LeadDetailDrawer';
+import { LeadExcelModal } from './LeadExcelModal';
 import { LeadFormModal } from './LeadFormModal';
 
 const PAGE_SIZE = 15;
@@ -42,6 +44,10 @@ export const LeadManagementPage: React.FC = () => {
   const [teamId, setTeamId] = useState('');
   const [agentId, setAgentId] = useState('');
   const [source, setSource] = useState('');
+  const [socialPlatform, setSocialPlatform] = useState<'' | SocialPlatformValue>('');
+  const [campaignId, setCampaignId] = useState('');
+  const [createdFrom, setCreatedFrom] = useState('');
+  const [createdTo, setCreatedTo] = useState('');
   const [followUp, setFollowUp] = useState<'' | 'overdue' | 'today' | 'upcoming' | 'none'>('');
   const [unassigned, setUnassigned] = useState(false);
   const [sortKey, setSortKey] = useState('new');
@@ -51,26 +57,36 @@ export const LeadManagementPage: React.FC = () => {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [creating, setCreating] = useState(false);
   const [assigning, setAssigning] = useState<LeadDto[] | null>(null);
+  const [excelTab, setExcelTab] = useState<'export' | 'import' | null>(null);
 
   useEffect(() => {
     setPage(1);
     setSelected(new Set());
-  }, [debounced, status, priority, teamId, agentId, source, followUp, unassigned, sortKey]);
+  }, [debounced, status, priority, teamId, agentId, source, socialPlatform, campaignId, createdFrom, createdTo, followUp, unassigned, sortKey]);
 
   const { data: settings } = useGetPublicSettingsQuery();
   const { data: teams } = useListTeamsQuery({ limit: 100 }, { skip: isLeader });
+  const { data: campaigns } = useListCampaignsQuery({ limit: 100 });
   const { data: agents } = useListStaffQuery({ role: 'field_agent', limit: 100, sort: 'name', order: 'asc', ...(teamId && { teamId }) });
 
-  const query: LeadQuery = {
-    page, limit: PAGE_SIZE, sort: sort.sort, order: sort.order,
+  const filterQuery: LeadQuery = {
     ...(debounced && { search: debounced }),
     ...(status && { status }),
     ...(priority && { priority }),
     ...(teamId && { teamId }),
     ...(agentId && { assignedAgentId: agentId }),
     ...(source && { leadSource: source }),
+    ...(socialPlatform && { socialPlatform }),
+    ...(campaignId && { campaignId }),
+    ...(createdFrom && { createdFrom: new Date(`${createdFrom}T00:00:00.000Z`).toISOString() }),
+    ...(createdTo && { createdTo: new Date(`${createdTo}T23:59:59.999Z`).toISOString() }),
     ...(followUp && { followUp }),
     ...(unassigned && { unassigned: true }),
+  };
+
+  const query: LeadQuery = {
+    page, limit: PAGE_SIZE, sort: sort.sort, order: sort.order,
+    ...filterQuery,
   };
   const { data, isLoading, isFetching, isError, error, refetch } = useListLeadsQuery(query);
 
@@ -94,27 +110,12 @@ export const LeadManagementPage: React.FC = () => {
     setParams(next, { replace: true });
   };
 
-  const exportPage = () =>
-    exportToCSV(
-      items.map((l) => ({
-        code: l.leadCode, customer: l.customerName, mobile: l.mobileNumber, email: l.email ?? '', city: l.city, state: l.state,
-        source: l.leadSource, service: l.interestedService, status: LEAD_STATUS_LABELS[l.status], priority: PRIORITY_LABELS[l.priority],
-        agent: l.assignedAgent?.name ?? '', team: l.team?.name ?? '', nextFollowUp: l.nextFollowUpAt ?? '', created: l.createdAt,
-      })),
-      `leads-page-${page}.csv`,
-      [
-        { key: 'code', label: 'Lead code' }, { key: 'customer', label: 'Customer' }, { key: 'mobile', label: 'Mobile' }, { key: 'email', label: 'Email' },
-        { key: 'city', label: 'City' }, { key: 'state', label: 'State' }, { key: 'source', label: 'Source' }, { key: 'service', label: 'Service' },
-        { key: 'status', label: 'Status' }, { key: 'priority', label: 'Priority' }, { key: 'agent', label: 'Assigned agent' }, { key: 'team', label: 'Team' },
-        { key: 'nextFollowUp', label: 'Next follow-up' }, { key: 'created', label: 'Created' },
-      ]
-    );
-
-
   const sel = 'control';
-  const filtered = !!(debounced || status || priority || teamId || agentId || source || followUp || unassigned);
+  const filtered = !!(debounced || status || priority || teamId || agentId || source || socialPlatform || campaignId || createdFrom || createdTo || followUp || unassigned);
   const clearFilters = () => {
-    setSearch(''); setStatus(''); setPriority(''); setTeamId(''); setAgentId(''); setSource(''); setFollowUp(''); setUnassigned(false);
+    setSearch(''); setStatus(''); setPriority(''); setTeamId(''); setAgentId(''); setSource('');
+    setSocialPlatform(''); setCampaignId(''); setCreatedFrom(''); setCreatedTo('');
+    setFollowUp(''); setUnassigned(false);
   };
 
   return (
@@ -125,8 +126,14 @@ export const LeadManagementPage: React.FC = () => {
           <p className="page-subtitle">Create, assign and track every lead through to conversion.</p>
         </div>
         <div className="page-actions">
-          <button type="button" onClick={exportPage} disabled={items.length === 0} title="Exports the rows currently shown on this page" className="btn btn-secondary">
-            <Download className="w-4 h-4" /> Export this page
+          <Link to="/admin/pipeline" className="btn btn-secondary">
+            <KanbanSquare className="w-4 h-4" /> Pipeline View
+          </Link>
+          <button type="button" onClick={() => setExcelTab('export')} className="btn btn-secondary">
+            <Download className="w-4 h-4" /> Export to Excel
+          </button>
+          <button type="button" onClick={() => setExcelTab('import')} className="btn btn-secondary">
+            <Upload className="w-4 h-4" /> Import Excel
           </button>
           <button type="button" onClick={() => setCreating(true)} className="btn btn-primary">
             <Plus className="w-4 h-4" /> New lead
@@ -166,14 +173,24 @@ export const LeadManagementPage: React.FC = () => {
                 {teams?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
             )}
-            <select aria-label="Filter by agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
-              <option value="">All agents</option>
+            <select aria-label="Filter by Pilot" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
+              <option value="">All Pilots</option>
               {agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
             <select aria-label="Filter by source" value={source} onChange={(e) => setSource(e.target.value)} className={sel}>
               <option value="">Any source</option>
               {settings?.operational.leadSources.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
+            <select aria-label="Filter by social platform" value={socialPlatform} onChange={(e) => setSocialPlatform(e.target.value as '' | SocialPlatformValue)} className={sel}>
+              <option value="">All platforms</option>
+              {SOCIAL_PLATFORMS.map((p) => <option key={p} value={p}>{SOCIAL_PLATFORM_LABELS[p]}</option>)}
+            </select>
+            <select aria-label="Filter by campaign" value={campaignId} onChange={(e) => setCampaignId(e.target.value)} className={sel}>
+              <option value="">All campaigns</option>
+              {campaigns?.items.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+            <input aria-label="Registered from" type="date" value={createdFrom} onChange={(e) => setCreatedFrom(e.target.value)} className={sel} title="Registered from date" />
+            <input aria-label="Registered to" type="date" value={createdTo} onChange={(e) => setCreatedTo(e.target.value)} className={sel} title="Registered to date" />
             <select aria-label="Filter by follow-up" value={followUp} onChange={(e) => setFollowUp(e.target.value as typeof followUp)} className={sel}>
               <option value="">Any follow-up</option>
               <option value="overdue">Overdue</option>
@@ -276,6 +293,7 @@ export const LeadManagementPage: React.FC = () => {
 
       {creating && <LeadFormModal onClose={() => setCreating(false)} onSaved={(l) => openLead(l.id)} />}
       {assigning && <AssignLeadModal leads={assigning} onClose={() => setAssigning(null)} onDone={() => setSelected(new Set())} />}
+      {excelTab && <LeadExcelModal initialTab={excelTab} initialFilters={filterQuery} onClose={() => setExcelTab(null)} />}
       {openId && <LeadDetailDrawer leadId={openId} onClose={() => openLead(null)} />}
     </div>
   );

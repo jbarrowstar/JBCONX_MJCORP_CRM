@@ -23,6 +23,6 @@ export const baseApi = createApi({
       api.dispatch({ type: 'baseApi/resetApiState' });
     },
   }),
-  tagTypes: ['Me', 'Team', 'Lead', 'Activity', 'Followup', 'Settings', 'Report', 'Attendance', 'Visit', 'Photos', 'AgentDashboard', 'MyAttendance', 'MyVisits'],
+  tagTypes: ['Me', 'Team', 'Lead', 'Activity', 'Followup', 'Settings', 'Report', 'Attendance', 'Visit', 'Photos', 'AgentDashboard', 'MyAttendance', 'MyVisits', 'Campaign', 'Tracking'],
   endpoints: () => ({}),
 });

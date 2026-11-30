@@ -76,13 +76,13 @@ export const AttendancePage: React.FC = () => {
   const exportPage = () =>
     exportToCSV(
       (data?.items ?? []).map((r) => ({
-        date: r.date, agent: r.agent?.name ?? '', code: r.agent?.employeeCode ?? '', status: ATTENDANCE_STATUS_LABELS[r.status],
+        date: r.date, pilot: r.agent?.name ?? '', code: r.agent?.employeeCode ?? '', status: ATTENDANCE_STATUS_LABELS[r.status],
         checkIn: r.checkIn?.at ?? '', checkInLat: r.checkIn?.latitude ?? '', checkInLng: r.checkIn?.longitude ?? '',
         checkOut: r.checkOut?.at ?? '', hours: (r.workingMinutes / 60).toFixed(2), source: r.source, remarks: r.remarks ?? '',
       })),
       `attendance-${from}-to-${to}-page-${page}.csv`,
       [
-        { key: 'date', label: 'Date' }, { key: 'agent', label: 'Agent' }, { key: 'code', label: 'Code' }, { key: 'status', label: 'Status' },
+        { key: 'date', label: 'Date' }, { key: 'pilot', label: 'Pilot' }, { key: 'code', label: 'Code' }, { key: 'status', label: 'Status' },
         { key: 'checkIn', label: 'Check-in' }, { key: 'checkInLat', label: 'Check-in lat' }, { key: 'checkInLng', label: 'Check-in lng' },
         { key: 'checkOut', label: 'Check-out' }, { key: 'hours', label: 'Hours' }, { key: 'source', label: 'Source' }, { key: 'remarks', label: 'Remarks' },
       ]
@@ -100,7 +100,7 @@ export const AttendancePage: React.FC = () => {
       <div className="page-header">
         <div>
           <h1 className="page-title">Visits &amp; Attendance</h1>
-          <p className="page-subtitle">Check-ins and check-outs recorded by field agents{isLeader ? ' in your team' : ''}.</p>
+          <p className="page-subtitle">Check-ins and check-outs recorded by Pilots{isLeader ? ' in your team' : ''}.</p>
         </div>
         <div className="page-actions">
           <button type="button" onClick={exportPage} disabled={!data?.items.length} title="Exports the rows shown on this page" className="btn btn-secondary">
@@ -118,7 +118,7 @@ export const AttendancePage: React.FC = () => {
         <div className="flex items-center justify-between px-5 pt-4">
           <h2 className="section-label">Today</h2>
           {t && t.totalAgents > 0 && (
-            <span className="text-xs text-slate-500 tabular-nums">{Math.round(((t.present + t.halfDay) / t.totalAgents) * 100)}% of agents checked in</span>
+            <span className="text-xs text-slate-500 tabular-nums">{Math.round(((t.present + t.halfDay) / t.totalAgents) * 100)}% of Pilots checked in</span>
           )}
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5">
@@ -126,7 +126,7 @@ export const AttendancePage: React.FC = () => {
           {stat('leave', 'On leave', t?.onLeave, 'bg-brand-400')}
           {stat('absent', 'Absent', t?.absent, 'bg-rose-500')}
           {stat('unmarked', 'Not marked yet', t?.notMarked, 'bg-amber-400')}
-          {stat('agents', 'Active agents', t?.totalAgents, 'bg-slate-400')}
+          {stat('agents', 'Active Pilots', t?.totalAgents, 'bg-slate-400')}
         </div>
         {t && t.totalAgents > 0 && (
           <div className="flex h-1.5 w-full bg-slate-100" aria-hidden>
@@ -155,8 +155,8 @@ export const AttendancePage: React.FC = () => {
             {teams?.items.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         )}
-        <select aria-label="Filter by agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
-          <option value="">All agents</option>
+        <select aria-label="Filter by Pilot" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
+          <option value="">All Pilots</option>
           {agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
         </select>
         <select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as '' | AttendanceStatusValue)} className={sel}>
@@ -174,14 +174,14 @@ export const AttendancePage: React.FC = () => {
       ) : isError ? (
         <div className="p-4"><ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /></div>
       ) : data!.items.length === 0 ? (
-        <div className="p-4"><EmptyState title="No attendance records in this range" hint="Records appear when agents check in from the mobile app, or when you mark leave/absence." /></div>
+        <div className="p-4"><EmptyState title="No attendance records in this range" hint="Records appear when Pilots check in from the mobile app, or when you mark leave/absence." /></div>
       ) : (
         <>
           <div className={`table-scroll transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
             <table className="data-table min-w-[960px]" data-testid="attendance-table">
               <thead>
                 <tr>
-                  <th>Date</th><th>Agent</th><th>Check-in</th>
+                  <th>Date</th><th>Pilot</th><th>Check-in</th>
                   <th>Check-out</th><th>Hours</th><th>Status</th>
                   <th>Notes</th>{canWrite && <th className="text-right">Actions</th>}
                 </tr>

@@ -54,7 +54,7 @@ describe('agent login', () => {
   it('a manager cannot use the mobile app: message shown, nothing stored', async () => {
     const ctx = renderApp('/login');
     await signIn(ctx, manager.email);
-    expect(await screen.findByText(/for Field Agents/i)).toBeInTheDocument();
+    expect(await screen.findByText(/for Pilots/i)).toBeInTheDocument();
     expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(ctx.store.getState().auth.status).toBe('anonymous');
   });

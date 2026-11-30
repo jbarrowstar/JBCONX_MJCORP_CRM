@@ -1,9 +1,27 @@
 import { unwrap, unwrapPaged } from '@shared/api/types';
 import type { ApiSuccess, Paged } from '@shared/api/types';
 import type {
-  AttendanceDto, AttendanceStatusValue, DocumentDto, VisitDto, VisitOutcomeValue, VisitStatusValue,
+  AttendanceDto, AttendanceStatusValue, DocumentDto, LocationTrailPointDto, TrackingLiveItemDto,
+  TrackingSessionDto, TrackingSessionStatusValue, VisitDto, VisitOutcomeValue, VisitStatusValue,
 } from '@shared/api/fieldwork';
 import { baseApi } from './baseApi';
+
+export interface TrackingSessionQuery {
+  page?: number;
+  limit?: number;
+  status?: TrackingSessionStatusValue;
+  agentId?: string;
+  teamId?: string;
+  from?: string;
+  to?: string;
+}
+
+export interface RequestTrackingInput {
+  agentId: string;
+  reason: string;
+  durationMinutes: number;
+  intervalSeconds?: number;
+}
 
 export interface AttendanceQuery {
   page?: number;
@@ -120,6 +138,33 @@ export const fieldApi = baseApi.injectEndpoints({
       transformResponse: (r: ApiSuccess<DocumentDto[]>) => unwrap(r),
       providesTags: ['Photos'],
     }),
+
+    // ---- field Pilot tracking
+    requestTrackingSession: build.mutation<TrackingSessionDto, RequestTrackingInput>({
+      query: (body) => ({ url: '/tracking/sessions', method: 'POST', body }),
+      transformResponse: (r: ApiSuccess<TrackingSessionDto>) => unwrap(r),
+      invalidatesTags: ['Tracking'],
+    }),
+    listTrackingSessions: build.query<Paged<TrackingSessionDto>, TrackingSessionQuery | void>({
+      query: (params) => ({ url: '/tracking/sessions', params: params ?? undefined }),
+      transformResponse: (r: ApiSuccess<TrackingSessionDto[]>) => unwrapPaged(r),
+      providesTags: ['Tracking'],
+    }),
+    getLiveTracking: build.query<TrackingLiveItemDto[], void>({
+      query: () => '/tracking/live',
+      transformResponse: (r: ApiSuccess<TrackingLiveItemDto[]>) => unwrap(r),
+      providesTags: ['Tracking'],
+    }),
+    getTrackingTrail: build.query<Paged<LocationTrailPointDto>, { sessionId: string; page?: number; limit?: number }>({
+      query: ({ sessionId, ...params }) => ({ url: `/tracking/sessions/${sessionId}/events`, params }),
+      transformResponse: (r: ApiSuccess<LocationTrailPointDto[]>) => unwrapPaged(r),
+      providesTags: ['Tracking'],
+    }),
+    endTrackingSession: build.mutation<TrackingSessionDto, string>({
+      query: (id) => ({ url: `/tracking/sessions/${id}/end`, method: 'POST' }),
+      transformResponse: (r: ApiSuccess<TrackingSessionDto>) => unwrap(r),
+      invalidatesTags: ['Tracking'],
+    }),
   }),
 });
 
@@ -127,4 +172,6 @@ export const {
   useListAttendanceQuery, useMarkAttendanceMutation, useCorrectAttendanceMutation, useGetTodayAttendanceQuery,
   useListMyAttendanceQuery, useCheckInMutation, useCheckOutMutation, useListVisitsQuery, useGetVisitQuery,
   useCreateVisitMutation, useUpdateVisitMutation, useUploadVisitPhotosMutation, useListLeadDocumentsQuery,
+  useRequestTrackingSessionMutation, useListTrackingSessionsQuery, useGetLiveTrackingQuery,
+  useGetTrackingTrailQuery, useEndTrackingSessionMutation,
 } = fieldApi;

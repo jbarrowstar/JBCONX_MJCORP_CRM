@@ -47,7 +47,7 @@ describe('customer visits (live data)', () => {
   it('lists visits with customer, agent, outcome, GPS link, notes and photo count; no preview banner', async () => {
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/visits');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: w.agent.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: w.agent.name }));
     const row = await rowFor(`Visit Cust A ${w.tag}`);
     expect(within(row).getByText(w.agent.name)).toBeInTheDocument();
     expect(within(row).getByText('Interested')).toBeInTheDocument();
@@ -61,7 +61,7 @@ describe('customer visits (live data)', () => {
   it('filters by outcome; an empty range shows an empty state; an invalid range is refused', async () => {
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/visits');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: w.agent.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: w.agent.name }));
     await rowFor(`Visit Cust B ${w.tag}`);
     await ctx.user.selectOptions(screen.getByLabelText('Filter by outcome'), 'not_available');
     await waitFor(async () => {
@@ -80,7 +80,7 @@ describe('customer visits (live data)', () => {
     const spy = vi.spyOn(globalThis, 'fetch');
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/visits');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: w.agent.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: w.agent.name }));
     await ctx.user.click(within(await rowFor(`Visit Cust A ${w.tag}`)).getByText(`Visit Cust A ${w.tag}`));
     const drawer = await screen.findByRole('dialog', { name: 'Visit details' });
     expect(within(drawer).getByText(`Showed the brochure ${w.tag}`)).toBeInTheDocument();
@@ -113,7 +113,7 @@ describe('customer visits (live data)', () => {
   it('a manager can correct notes and outcome; the change persists', async () => {
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/visits');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: w.agent.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: w.agent.name }));
     await ctx.user.click(within(await rowFor(`Visit Cust B ${w.tag}`)).getByText(`Visit Cust B ${w.tag}`));
     const drawer = await screen.findByRole('dialog', { name: 'Visit details' });
     await ctx.user.click(await within(drawer).findByRole('button', { name: /edit visit/i }));
@@ -130,7 +130,7 @@ describe('customer visits (live data)', () => {
   it('refuses empty notes in the edit form', async () => {
     await loginAsToken(w.manager.email);
     const ctx = renderApp('/admin/visits');
-    await ctx.user.selectOptions(await screen.findByLabelText('Filter by agent'), await within(screen.getByLabelText('Filter by agent')).findByRole('option', { name: w.agent.name }));
+    await ctx.user.selectOptions(await screen.findByLabelText('Filter by Pilot'), await within(screen.getByLabelText('Filter by Pilot')).findByRole('option', { name: w.agent.name }));
     await ctx.user.click(within(await rowFor(`Visit Cust A ${w.tag}`)).getByText(`Visit Cust A ${w.tag}`));
     const drawer = await screen.findByRole('dialog', { name: 'Visit details' });
     await ctx.user.click(await within(drawer).findByRole('button', { name: /edit visit/i }));

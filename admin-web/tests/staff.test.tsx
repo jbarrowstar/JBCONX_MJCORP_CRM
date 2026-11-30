@@ -27,7 +27,7 @@ describe('staff list (live data)', () => {
     await ctx.user.type(await screen.findByLabelText('Search staff'), w.tag);
     await waitFor(async () => expect((await cards()).filter((c) => c.textContent?.includes(w.tag)).length).toBeGreaterThanOrEqual(4));
     const agent = await cardFor(w.agent.name);
-    expect(within(agent).getByText('Field Agent')).toBeInTheDocument();
+    expect(within(agent).getByText('Pilot')).toBeInTheDocument();
     expect(within(agent).getByText(w.team.name)).toBeInTheDocument();
     expect(within(agent).getByText('12 leads / month')).toBeInTheDocument();
     expect(within(agent).getByText('Active')).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe('creating staff', () => {
     await m.user.click(await screen.findByRole('button', { name: /add staff member/i }));
     let dialog = await screen.findByRole('dialog', { name: 'Add staff member' });
     let opts = within(within(dialog).getByLabelText('Role *')).getAllByRole('option').map((o) => o.textContent);
-    expect(opts).toEqual(['Team Leader', 'Field Agent']);
+    expect(opts).toEqual(['Team Leader', 'Pilot']);
     m.unmount();
 
     await loginAsToken(ADMIN.email, ADMIN.password);
@@ -124,7 +124,7 @@ describe('creating staff', () => {
     await a.user.click(await screen.findByRole('button', { name: /add staff member/i }));
     dialog = await screen.findByRole('dialog', { name: 'Add staff member' });
     opts = within(within(dialog).getByLabelText('Role *')).getAllByRole('option').map((o) => o.textContent);
-    expect(opts).toEqual(['Marketing Manager', 'Team Leader', 'Field Agent']);
+    expect(opts).toEqual(['Marketing Manager', 'Team Leader', 'Pilot']);
   });
 
   it('creates a field agent in a team; it persists in the backend and appears in the list', async () => {
@@ -140,7 +140,7 @@ describe('creating staff', () => {
     await ctx.user.type(within(dialog).getByLabelText('Monthly lead target'), '8');
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Create account' }));
 
-    expect(await screen.findByText(`Field Agent ${name} created.`)).toBeInTheDocument();
+    expect(await screen.findByText(`Pilot ${name} created.`)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     const list = await call(`/users?search=${encodeURIComponent(email)}`, { token: w.adminToken });

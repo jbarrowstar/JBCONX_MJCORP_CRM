@@ -127,7 +127,7 @@ describe('creating and editing leads', () => {
     await ctx.user.type(within(dialog).getByLabelText('Product / service of interest *'), 'Rooftop solar');
     await choose(ctx, dialog, 'Priority', 'Urgent');
     await choose(ctx, dialog, 'Team', w.team.name);
-    await choose(ctx, dialog, 'Assign to agent', new RegExp(w.agent.name));
+    await choose(ctx, dialog, 'Assign to Pilot', new RegExp(w.agent.name));
     const due = new Date(Date.now() + 86400000);
     const pad = (n: number) => String(n).padStart(2, '0');
     fireEvent.change(within(dialog).getByLabelText('First follow-up (call)'), { target: { value: `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}T10:00` } });
@@ -271,7 +271,7 @@ describe('assignment', () => {
     await ctx.user.click(await within(drawer).findByRole('button', { name: /^assign$/i }));
     const dialog = await screen.findByRole('dialog', { name: `Assign ${lead.leadCode}` });
     await ctx.user.selectOptions(within(dialog).getByLabelText('Team'), await within(dialog).findByRole('option', { name: w.team.name }));
-    const agentSel = within(dialog).getByLabelText('Agent');
+    const agentSel = within(dialog).getByLabelText('Pilot');
     await ctx.user.selectOptions(agentSel, await within(agentSel).findByRole('option', { name: new RegExp(w.agent.name) }));
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     expect(await screen.findByText('Lead assigned.')).toBeInTheDocument();
@@ -297,7 +297,7 @@ describe('assignment', () => {
     await ctx.user.click(screen.getByRole('button', { name: /assign selected/i }));
     const dialog = await screen.findByRole('dialog', { name: 'Assign 3 leads' });
     await ctx.user.selectOptions(within(dialog).getByLabelText('Team'), await within(dialog).findByRole('option', { name: w.team.name }));
-    const agentSel = within(dialog).getByLabelText('Agent');
+    const agentSel = within(dialog).getByLabelText('Pilot');
     await ctx.user.selectOptions(agentSel, await within(agentSel).findByRole('option', { name: new RegExp(w.agent.name) }));
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Assign' }));
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(`${closed.leadCode}`);
@@ -333,7 +333,7 @@ describe('team leader scoping', () => {
     await ctx.user.click(await within(drawer).findByRole('button', { name: /^assign$/i }));
     const dialog = await screen.findByRole('dialog', { name: `Assign ${lead.leadCode}` });
     expect(within(dialog).queryByLabelText('Team')).not.toBeInTheDocument();
-    const agentSel = within(dialog).getByLabelText('Agent');
+    const agentSel = within(dialog).getByLabelText('Pilot');
     await within(agentSel).findByRole('option', { name: new RegExp(w.agent.name) });
     expect(within(agentSel).queryByRole('option', { name: /Oth Agent/ })).not.toBeInTheDocument();
   });

@@ -21,7 +21,7 @@ export const UnifiedLoginPage: React.FC = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<UserRole>('ADMIN');
+  const [selectedRole, setSelectedRole] = useState<UserRole>('super_admin');
   const [isLoading, setIsLoading] = useState(false);
 
   const {
@@ -40,7 +40,7 @@ export const UnifiedLoginPage: React.FC = () => {
 
   const handleRoleSelect = (role: UserRole) => {
     setSelectedRole(role);
-    if (role === 'ADMIN') {
+    if (role === 'super_admin') {
       setValue('identifier', 'admin@jbconx.com');
     } else {
       setValue('identifier', 'agent.miller@jbconx.com');
@@ -52,16 +52,21 @@ export const UnifiedLoginPage: React.FC = () => {
 
     setTimeout(() => {
       setIsLoading(false);
+      const now = new Date().toISOString();
 
-      if (selectedRole === 'ADMIN') {
+      if (selectedRole === 'super_admin') {
         dispatch(
           setCredentials({
             user: {
               id: 'usr_admin_01',
               name: 'Alexander Wright',
               email: data.identifier,
-              role: 'ADMIN',
-              createdAt: new Date().toISOString(),
+              role: 'super_admin',
+              teamId: null,
+              team: null,
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
             },
             token: 'mock-jwt-admin-token-xyz',
           })
@@ -74,9 +79,13 @@ export const UnifiedLoginPage: React.FC = () => {
               id: 'usr_agent_01',
               name: 'David Miller',
               email: data.identifier,
-              role: 'AGENT',
-              teamName: 'Northern Squad',
-              createdAt: new Date().toISOString(),
+              employeeCode: 'AGT-101',
+              role: 'field_agent',
+              teamId: 'tm_1',
+              team: { id: 'tm_1', name: 'Northern Squad' },
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
             },
             token: 'mock-jwt-agent-token-xyz',
           })
@@ -110,9 +119,9 @@ export const UnifiedLoginPage: React.FC = () => {
           <div className="grid grid-cols-2 gap-2 p-1.5 bg-slate-100 rounded-2xl mb-6 border border-slate-200">
             <button
               type="button"
-              onClick={() => handleRoleSelect('ADMIN')}
+              onClick={() => handleRoleSelect('super_admin')}
               className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-all ${
-                selectedRole === 'ADMIN'
+                selectedRole === 'super_admin'
                   ? 'bg-white text-[#274C77] shadow-md border border-slate-200'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
@@ -123,29 +132,29 @@ export const UnifiedLoginPage: React.FC = () => {
 
             <button
               type="button"
-              onClick={() => handleRoleSelect('AGENT')}
+              onClick={() => handleRoleSelect('field_agent')}
               className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-black transition-all ${
-                selectedRole === 'AGENT'
+                selectedRole === 'field_agent'
                   ? 'bg-white text-[#047857] shadow-md border border-slate-200'
                   : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               <UserCheck className="w-4 h-4" />
-              <span>Field Agent</span>
+              <span>Pilot</span>
             </button>
           </div>
 
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {selectedRole === 'ADMIN' ? 'Business Email' : 'Agent Email / ID'}
+                {selectedRole === 'super_admin' ? 'Business Email' : 'Pilot Email / ID'}
               </label>
               <div className="relative">
                 <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   {...register('identifier')}
-                  placeholder={selectedRole === 'ADMIN' ? 'admin@jbconx.com' : 'agent.miller@jbconx.com'}
+                  placeholder={selectedRole === 'super_admin' ? 'admin@jbconx.com' : 'agent.miller@jbconx.com'}
                   className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#274C77] focus:bg-white text-slate-800 transition-all font-medium"
                 />
               </div>
@@ -198,7 +207,7 @@ export const UnifiedLoginPage: React.FC = () => {
               type="submit"
               disabled={isLoading}
               className={`w-full mt-2 py-3 px-4 rounded-xl text-white font-bold text-xs shadow-lg transition-all flex items-center justify-center gap-2 disabled:opacity-50 ${
-                selectedRole === 'ADMIN'
+                selectedRole === 'super_admin'
                   ? 'bg-[#274C77] hover:bg-[#1B3B6F]'
                   : 'bg-[#047857] hover:bg-[#065F46]'
               }`}
@@ -207,7 +216,7 @@ export const UnifiedLoginPage: React.FC = () => {
                 <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <span>Sign In as {selectedRole === 'ADMIN' ? 'Admin' : 'Field Agent'}</span>
+                  <span>Sign In as {selectedRole === 'super_admin' ? 'Admin' : 'Pilot'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}

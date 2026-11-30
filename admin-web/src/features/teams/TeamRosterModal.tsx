@@ -42,7 +42,7 @@ export const TeamRosterModal: React.FC<{ team: Team; canEdit: boolean; onClose: 
     setServerError(null);
     try {
       await addAgents({ id: team.id, agentIds: selected }).unwrap();
-      dispatch(pushToast('success', `${selected.length} agent(s) added to ${team.name}.`));
+      dispatch(pushToast('success', `${selected.length} Pilot(s) added to ${team.name}.`));
       setSelected([]);
       setAdding(false);
     } catch (err) {
@@ -90,19 +90,19 @@ export const TeamRosterModal: React.FC<{ team: Team; canEdit: boolean; onClose: 
 
         {canEdit && !adding && (
           <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-brand-600 bg-blue-50 border border-blue-100 rounded-lg hover:bg-blue-100">
-            <UserPlus className="w-3.5 h-3.5" /> Add agents
+            <UserPlus className="w-3.5 h-3.5" /> Add Pilots
           </button>
         )}
 
         {canEdit && adding && (
           <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50">
-            <p className="text-xs font-bold text-slate-700">Select field agents to add</p>
+            <p className="text-xs font-bold text-slate-700">Select Pilots to add</p>
             {candidates.isLoading ? (
-              <Spinner label="Loading agents…" />
+              <Spinner label="Loading Pilots…" />
             ) : candidates.isError ? (
               <ErrorState message={errorMessage(candidates.error)} onRetry={() => void candidates.refetch()} />
             ) : available.length === 0 ? (
-              <p className="text-xs text-slate-400">All active field agents are already in this team.</p>
+              <p className="text-xs text-slate-400">All active Pilots are already in this team.</p>
             ) : (
               <ul className="max-h-56 overflow-y-auto space-y-1" data-testid="agent-candidates">
                 {available.map((a) => (

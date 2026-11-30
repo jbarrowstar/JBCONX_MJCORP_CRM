@@ -41,7 +41,8 @@ globalThis.File = TrackedFile as unknown as typeof File;
 // FormData.append(name, blob, filename) stores a NEW File object: carry the remembered bytes over to it.
 const carry = (fd: FormData, name: string, value: unknown) => {
   if (value && typeof value === 'object' && bytesOf.has(value as object)) {
-    const stored = fd.getAll(name).at(-1);
+    const entries = fd.getAll(name);
+    const stored = entries[entries.length - 1];
     if (stored && typeof stored === 'object') bytesOf.set(stored as object, bytesOf.get(value as object)!);
   }
 };
@@ -78,7 +79,7 @@ const fixInit = (init?: RequestInit): RequestInit | undefined => {
   const { body, contentType } = encodeForm(init.body);
   const headers = new Headers(init.headers);
   headers.set('content-type', contentType);
-  return { ...init, body, headers };
+  return { ...init, body: body as unknown as BodyInit, headers };
 };
 
 const RealRequest = globalThis.Request;

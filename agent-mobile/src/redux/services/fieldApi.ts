@@ -1,9 +1,20 @@
 import { unwrap, unwrapPaged } from '@shared/api/types';
 import type { ApiSuccess, Paged } from '@shared/api/types';
 import type {
-  AttendanceDto, AttendanceStatusValue, DocumentDto, VisitDto, VisitOutcomeValue, VisitStatusValue,
+  AttendanceDto, AttendanceStatusValue, DocumentDto, TrackingSessionDto, VisitDto, VisitOutcomeValue, VisitStatusValue,
 } from '@shared/api/fieldwork';
 import { baseApi } from './baseApi';
+
+export interface PostLocationEventsInput {
+  sessionId: string;
+  events: {
+    latitude: number;
+    longitude: number;
+    accuracy?: number;
+    address?: string;
+    recordedAt: string;
+  }[];
+}
 
 export interface AttendanceQuery {
   page?: number;
@@ -120,6 +131,32 @@ export const fieldApi = baseApi.injectEndpoints({
       transformResponse: (r: ApiSuccess<DocumentDto[]>) => unwrap(r),
       providesTags: ['Photos'],
     }),
+
+    // ---- Pilot consent-based live tracking
+    getMyTrackingSessions: build.query<TrackingSessionDto[], void>({
+      query: () => '/tracking/sessions/mine',
+      transformResponse: (r: ApiSuccess<TrackingSessionDto[]>) => unwrap(r),
+      providesTags: ['Tracking'],
+    }),
+    acceptTrackingSession: build.mutation<TrackingSessionDto, string>({
+      query: (id) => ({ url: `/tracking/sessions/${id}/accept`, method: 'POST' }),
+      transformResponse: (r: ApiSuccess<TrackingSessionDto>) => unwrap(r),
+      invalidatesTags: ['Tracking'],
+    }),
+    declineTrackingSession: build.mutation<TrackingSessionDto, string>({
+      query: (id) => ({ url: `/tracking/sessions/${id}/decline`, method: 'POST' }),
+      transformResponse: (r: ApiSuccess<TrackingSessionDto>) => unwrap(r),
+      invalidatesTags: ['Tracking'],
+    }),
+    endTrackingSession: build.mutation<TrackingSessionDto, string>({
+      query: (id) => ({ url: `/tracking/sessions/${id}/end`, method: 'POST' }),
+      transformResponse: (r: ApiSuccess<TrackingSessionDto>) => unwrap(r),
+      invalidatesTags: ['Tracking'],
+    }),
+    postLocationEvents: build.mutation<{ accepted: number; rejected: number }, PostLocationEventsInput>({
+      query: (body) => ({ url: '/tracking/events', method: 'POST', body }),
+      transformResponse: (r: ApiSuccess<{ accepted: number; rejected: number }>) => unwrap(r),
+    }),
   }),
 });
 
@@ -127,4 +164,6 @@ export const {
   useListAttendanceQuery, useMarkAttendanceMutation, useCorrectAttendanceMutation, useGetTodayAttendanceQuery,
   useListMyAttendanceQuery, useCheckInMutation, useCheckOutMutation, useListVisitsQuery, useGetVisitQuery,
   useCreateVisitMutation, useUpdateVisitMutation, useUploadVisitPhotosMutation, useListLeadDocumentsQuery,
+  useGetMyTrackingSessionsQuery, useAcceptTrackingSessionMutation, useDeclineTrackingSessionMutation,
+  useEndTrackingSessionMutation, usePostLocationEventsMutation,
 } = fieldApi;

@@ -4,10 +4,10 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   super_admin: 'Super Admin',
   marketing_manager: 'Marketing Manager',
   team_leader: 'Team Leader',
-  field_agent: 'Field Agent',
+  field_agent: 'Pilot',
 };
 
-/** Roles that use the admin web application. Field agents use the mobile app. */
+/** Roles that use the admin web application. Pilots use the mobile app. */
 export const ADMIN_WEB_ROLES: readonly UserRole[] = ['super_admin', 'marketing_manager', 'team_leader'];
 
 export const isAdminWebRole = (role: UserRole | undefined | null): boolean =>

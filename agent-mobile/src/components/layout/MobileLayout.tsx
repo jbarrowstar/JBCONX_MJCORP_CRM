@@ -5,6 +5,7 @@ import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import { signOut } from '../../redux/session';
 import { ToastHost } from '../common/ToastHost';
 import { JBConXLogo } from '@shared/components/JBConXLogo';
+import { TrackingManager } from '../../features/tracking/TrackingManager';
 
 const NAV_ITEMS = [
   { label: 'Home', title: 'Home', path: '/dashboard', icon: LayoutDashboard },
@@ -33,7 +34,7 @@ export const MobileLayout: React.FC = () => {
       {/* Sidebar (tablet & desktop) */}
       <aside className="hidden md:flex flex-col w-60 lg:w-64 flex-shrink-0 bg-white border-r border-slate-200/80">
         <div className="h-16 flex items-center px-5 border-b border-slate-100 flex-shrink-0">
-          <JBConXLogo size="md" variant="dark" tagline="Field Agent Portal" />
+          <JBConXLogo size="md" variant="dark" tagline="Pilot Portal" />
         </div>
 
         <nav className="flex-1 min-h-0 overflow-y-auto scroll-thin px-3 py-4" aria-label="Main navigation">
@@ -83,7 +84,7 @@ export const MobileLayout: React.FC = () => {
         {/* Top bar (tablet & desktop) */}
         <header className="hidden md:flex items-center justify-between gap-4 h-16 px-6 lg:px-8 bg-white/90 backdrop-blur border-b border-slate-200/80 flex-shrink-0">
           <div className="flex items-center gap-1.5 text-[13px] min-w-0">
-            <span className="text-slate-400">Field Agent Portal</span>
+            <span className="text-slate-400">Pilot Portal</span>
             {current && (
               <>
                 <span className="text-slate-300">/</span>
@@ -101,12 +102,13 @@ export const MobileLayout: React.FC = () => {
 
         {/* Top bar (phones) */}
         <header className="md:hidden sticky top-0 z-30 flex items-center justify-between h-14 px-4 bg-white/95 backdrop-blur border-b border-slate-200/80">
-          <JBConXLogo size="sm" variant="dark" tagline="Field Agent" />
+          <JBConXLogo size="sm" variant="dark" tagline="Pilot" />
           <span className="avatar w-8 h-8 text-2xs" aria-hidden>{initials(user?.name)}</span>
         </header>
 
         <main className="flex-1 md:min-h-0 md:overflow-y-auto scroll-thin px-4 pt-5 pb-24 sm:px-6 md:pb-8 lg:px-8 lg:pt-7">
           <div className="w-full max-w-[1280px] mx-auto">
+            <TrackingManager />
             <Outlet />
           </div>
         </main>

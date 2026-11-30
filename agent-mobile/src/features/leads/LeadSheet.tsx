@@ -1,15 +1,21 @@
 import React, { useState } from 'react';
-import { Phone, Mail, MapPin, Pencil, CalendarPlus, Send } from 'lucide-react';
+import { Phone, Mail, MapPin, Pencil, CalendarPlus, Send, ExternalLink, Navigation } from 'lucide-react';
 import { ActivityTimeline } from '@shared/components/ActivityTimeline';
+import { CustomerLocationModal } from '@shared/components/CustomerLocationModal';
 import { LeadStatusBadge, PriorityBadge } from '@shared/components/LeadBadges';
+import { LeafletMap } from '@shared/components/LeafletMap';
 import {
-  AGENT_SETTABLE_STATUSES, CLOSED_STATUSES, LEAD_STATUS_LABELS, formatDateTime, type LeadDto, type LeadStatusValue,
+  AGENT_SETTABLE_STATUSES, CLOSED_STATUSES, LEAD_STATUS_LABELS, PIPELINE_STAGE_LABELS,
+  SOCIAL_PLATFORM_LABELS, formatDateTime, type LeadDto, type LeadStatusValue,
 } from '@shared/api/crm';
+import { directionsUrl, formatCoords, mapsUrl } from '@shared/api/fieldwork';
 import { errorMessage, normalizeError } from '@shared/api/errors';
 import { Sheet, fieldClass, labelClass } from '../../components/common/Sheet';
+import { getCurrentLocation } from '../../device/geolocation';
 import { useAppDispatch } from '../../redux/hooks';
 import {
-  useAddLeadNoteMutation, useChangeLeadStatusMutation, useGetLeadQuery, useListFollowUpsQuery, useListLeadActivitiesQuery,
+  useAddLeadNoteMutation, useChangeLeadStatusMutation, useGetLeadQuery,
+  useListFollowUpsQuery, useListLeadActivitiesQuery, useSaveCustomerLocationMutation,
 } from '../../redux/services/crmApi';
 import { pushToast } from '../../redux/slices/toastSlice';
 import { FollowUpCard } from './FollowUpCards';
@@ -69,7 +75,8 @@ export const LeadSheet: React.FC<{ leadId: string; onClose: () => void }> = ({ l
   const activities = useListLeadActivitiesQuery({ id: leadId, page: 1, limit: 30 });
   const followUps = useListFollowUpsQuery({ leadId, limit: 50, order: 'asc' });
   const [addNote, noteState] = useAddLeadNoteMutation();
-  const [sub, setSub] = useState<'status' | 'edit' | 'followup' | null>(null);
+  const [saveLocation] = useSaveCustomerLocationMutation();
+  const [sub, setSub] = useState<'status' | 'edit' | 'followup' | 'location' | null>(null);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
 
@@ -104,17 +111,65 @@ export const LeadSheet: React.FC<{ leadId: string; onClose: () => void }> = ({ l
             {l.email && <p className="flex items-center gap-2"><Mail className="w-4 h-4 text-slate-400" />{l.email}</p>}
             <p className="flex items-center gap-2"><MapPin className="w-4 h-4 text-slate-400" />{[l.address, l.city, l.state].filter(Boolean).join(', ')}</p>
             <p><span className="text-slate-400">Interested in:</span> {l.interestedService} · <span className="text-slate-400">Source:</span> {l.leadSource}</p>
+            <p>
+              <span className="text-slate-400">Stage:</span> {PIPELINE_STAGE_LABELS[l.pipelineStage] ?? l.pipelineStage}
+              {l.socialPlatform && <> · <span className="text-slate-400">Platform:</span> {SOCIAL_PLATFORM_LABELS[l.socialPlatform]}</>}
+              {l.campaignName && <> · <span className="text-slate-400">Campaign:</span> {l.campaignName}</>}
+            </p>
             {l.nextFollowUpAt && <p className={l.isFollowUpOverdue ? 'text-rose-600 font-medium' : ''}>Next follow-up: {formatDateTime(l.nextFollowUpAt)}{l.isFollowUpOverdue ? ' (overdue)' : ''}</p>}
             {l.remarks && <p className="whitespace-pre-wrap text-slate-600">{l.remarks}</p>}
             {l.lostReason && <p className="text-rose-600">Lost: {l.lostReason}</p>}
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" className={action} onClick={() => setSub('status')}>Update status</button>
             <button type="button" className={action} onClick={() => setSub('edit')}><Pencil className="w-3.5 h-3.5" /> Edit</button>
             <button type="button" className={action} onClick={() => setSub('followup')} disabled={closed} aria-label="Schedule follow-up"><CalendarPlus className="w-3.5 h-3.5" /> Follow-up</button>
+            <button type="button" className="btn btn-secondary w-full" onClick={() => setSub('location')}>
+              <MapPin className="w-3.5 h-3.5" /> {l.customerLocation ? 'Update Customer Location' : 'Save Customer Location'}
+            </button>
           </div>
           {closed && <p className="text-[11px] text-slate-500">This lead is closed. Only your team leader can reopen it.</p>}
+
+          {l.customerLocation && (
+            <section className="rounded-xl border border-slate-200 p-3.5 space-y-2.5 bg-white">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-semibold text-slate-900">Saved Customer Permanent Location</h3>
+                <span className="badge bg-emerald-50 text-emerald-700 border-emerald-200">
+                  {l.customerLocation.source === 'gps' ? 'GPS Verified' : 'Manual Pin'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-700">
+                {l.customerLocation.permanentAddress}, {[l.customerLocation.city, l.customerLocation.state, l.customerLocation.postalCode].filter(Boolean).join(', ')}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {formatCoords(l.customerLocation.latitude, l.customerLocation.longitude)}
+                {l.customerLocation.accuracy != null ? ` (±${l.customerLocation.accuracy}m)` : ''}
+              </p>
+              <LeafletMap
+                center={[l.customerLocation.latitude, l.customerLocation.longitude]}
+                zoom={15}
+                markers={[{
+                  id: l.id,
+                  latitude: l.customerLocation.latitude,
+                  longitude: l.customerLocation.longitude,
+                  label: l.customerName,
+                  color: 'emerald',
+                  selected: true,
+                }]}
+                className="w-full h-36 rounded-lg overflow-hidden border border-slate-200"
+                ariaLabel="Saved customer location map"
+              />
+              <div className="flex items-center gap-4 text-xs pt-0.5">
+                <a href={mapsUrl(l.customerLocation.latitude, l.customerLocation.longitude)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                  Open map <ExternalLink className="w-3 h-3" />
+                </a>
+                <a href={directionsUrl(l.customerLocation.latitude, l.customerLocation.longitude)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                  <Navigation className="w-3 h-3" /> Open Directions
+                </a>
+              </div>
+            </section>
+          )}
 
           <section>
             <h3 className="text-[13px] font-semibold text-slate-900 mb-2">Follow-ups</h3>
@@ -142,6 +197,25 @@ export const LeadSheet: React.FC<{ leadId: string; onClose: () => void }> = ({ l
       {l && sub === 'status' && <StatusSheet lead={l} onClose={() => setSub(null)} />}
       {l && sub === 'edit' && <LeadFormSheet lead={l} onClose={() => setSub(null)} />}
       {l && sub === 'followup' && <ScheduleFollowUpSheet leadId={l.id} onClose={() => setSub(null)} />}
+      {l && sub === 'location' && (
+        <CustomerLocationModal
+          lead={l}
+          onClose={() => setSub(null)}
+          captureGps={async () => {
+            const res = await getCurrentLocation(12000);
+            if (!res.ok) throw new Error(res.message);
+            return {
+              latitude: Number(res.latitude.toFixed(6)),
+              longitude: Number(res.longitude.toFixed(6)),
+              accuracy: Math.round(res.accuracy),
+            };
+          }}
+          onSave={async (payload) => {
+            await saveLocation({ id: l.id, ...payload }).unwrap();
+            dispatch(pushToast('success', 'Customer permanent location saved.'));
+          }}
+        />
+      )}
     </Sheet>
   );
 };

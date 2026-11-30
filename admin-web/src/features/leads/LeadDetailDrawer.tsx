@@ -1,12 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { X, Phone, Mail, MapPin, Pencil, ArrowRightLeft, UserCog, CalendarPlus, Send } from 'lucide-react';
+import { X, Phone, Mail, MapPin, Pencil, ArrowRightLeft, UserCog, CalendarPlus, Send, ExternalLink, Navigation } from 'lucide-react';
 import { ActivityTimeline } from '@shared/components/ActivityTimeline';
+import { CustomerLocationModal } from '@shared/components/CustomerLocationModal';
 import { LeadStatusBadge, PriorityBadge } from '@shared/components/LeadBadges';
-import { CLOSED_STATUSES, formatDateTime } from '@shared/api/crm';
+import { LeafletMap } from '@shared/components/LeafletMap';
+import { CLOSED_STATUSES, PIPELINE_STAGE_LABELS, SOCIAL_PLATFORM_LABELS, formatDateTime } from '@shared/api/crm';
+import { directionsUrl, formatCoords, mapsUrl } from '@shared/api/fieldwork';
 import { errorMessage, normalizeError } from '@shared/api/errors';
 import { ErrorState, InlineError, Spinner } from '../../components/common/States';
 import { useAppDispatch } from '../../redux/hooks';
-import { useAddLeadNoteMutation, useGetLeadQuery, useListFollowUpsQuery, useListLeadActivitiesQuery } from '../../redux/services/crmApi';
+import {
+  useAddLeadNoteMutation, useGetLeadQuery, useListFollowUpsQuery,
+  useListLeadActivitiesQuery, useSaveCustomerLocationMutation,
+} from '../../redux/services/crmApi';
 import { pushToast } from '../../redux/slices/toastSlice';
 import { FollowUpList } from '../followups/FollowUpList';
 import { FollowUpFormModal } from '../followups/FollowUpModals';
@@ -26,7 +32,7 @@ const Field: React.FC<{ label: string; children: React.ReactNode }> = ({ label, 
 export const LeadDetailDrawer: React.FC<{ leadId: string; onClose: () => void }> = ({ leadId, onClose }) => {
   const dispatch = useAppDispatch();
   const [tab, setTab] = useState<Tab>('overview');
-  const [modal, setModal] = useState<'edit' | 'status' | 'assign' | 'followup' | null>(null);
+  const [modal, setModal] = useState<'edit' | 'status' | 'assign' | 'followup' | 'location' | null>(null);
   const [page, setPage] = useState(1);
   const [note, setNote] = useState('');
   const [noteError, setNoteError] = useState<string | null>(null);
@@ -35,6 +41,7 @@ export const LeadDetailDrawer: React.FC<{ leadId: string; onClose: () => void }>
   const activities = useListLeadActivitiesQuery({ id: leadId, page, limit: 15 });
   const followUps = useListFollowUpsQuery({ leadId, limit: 50, order: 'asc' });
   const [addNote, noteState] = useAddLeadNoteMutation();
+  const [saveLocation] = useSaveCustomerLocationMutation();
 
   useEffect(() => setPage(1), [leadId]);
   useEffect(() => {
@@ -104,6 +111,7 @@ export const LeadDetailDrawer: React.FC<{ leadId: string; onClose: () => void }>
               <button type="button" className={action} onClick={() => setModal('status')}><ArrowRightLeft className="w-3.5 h-3.5" /> Change status</button>
               <button type="button" className={action} onClick={() => setModal('assign')} disabled={closed} title={closed ? 'Closed leads cannot be reassigned' : undefined}><UserCog className="w-3.5 h-3.5" /> Assign</button>
               <button type="button" className={action} onClick={() => setModal('followup')} disabled={closed} title={closed ? 'Closed leads cannot have follow-ups' : undefined}><CalendarPlus className="w-3.5 h-3.5" /> Schedule follow-up</button>
+              <button type="button" className={action} onClick={() => setModal('location')}><MapPin className="w-3.5 h-3.5" /> {l.customerLocation ? 'Update Location' : 'Save Customer Location'}</button>
             </div>
           )}
         </div>
@@ -132,7 +140,10 @@ export const LeadDetailDrawer: React.FC<{ leadId: string; onClose: () => void }>
                     <dl className="card grid grid-cols-2 gap-x-4 gap-y-4 p-4">
                       <Field label="Interested in">{l.interestedService}</Field>
                       <Field label="Source">{l.leadSource}</Field>
-                      <Field label="Assigned agent">{l.assignedAgent?.name}</Field>
+                      <Field label="Pipeline stage">{PIPELINE_STAGE_LABELS[l.pipelineStage] ?? l.pipelineStage}</Field>
+                      {l.socialPlatform && <Field label="Social platform">{SOCIAL_PLATFORM_LABELS[l.socialPlatform]}</Field>}
+                      {l.campaignName && <Field label="Campaign">{l.campaignName}</Field>}
+                      <Field label="Assigned Pilot">{l.assignedAgent?.name}</Field>
                       <Field label="Team">{l.team?.name}</Field>
                       <Field label="Next follow-up">
                         {l.nextFollowUpAt ? <span className={l.isFollowUpOverdue ? 'text-rose-600' : ''}>{formatDateTime(l.nextFollowUpAt)}{l.isFollowUpOverdue ? ' (overdue)' : ''}</span> : null}
@@ -149,6 +160,56 @@ export const LeadDetailDrawer: React.FC<{ leadId: string; onClose: () => void }>
                         <p className="text-[13px] text-slate-700 whitespace-pre-wrap">{l.remarks}</p>
                       </div>
                     )}
+                    <div className="card p-4 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <div>
+                          <p className="text-xs font-semibold text-slate-900">Customer Permanent Location</p>
+                          <p className="text-[11px] text-slate-500">Captured &amp; confirmed separately from Pilot GPS tracking.</p>
+                        </div>
+                        <button type="button" onClick={() => setModal('location')} className="btn btn-secondary btn-sm">
+                          <MapPin className="w-3.5 h-3.5" /> {l.customerLocation ? 'Update Location' : 'Save Customer Location'}
+                        </button>
+                      </div>
+                      {l.customerLocation ? (
+                        <div className="space-y-2.5">
+                          <div className="text-xs text-slate-700 space-y-0.5">
+                            <p className="font-medium text-slate-900">{l.customerLocation.permanentAddress}</p>
+                            <p>{[l.customerLocation.city, l.customerLocation.state, l.customerLocation.postalCode].filter(Boolean).join(', ')}</p>
+                            <p className="text-slate-500">
+                              {formatCoords(l.customerLocation.latitude, l.customerLocation.longitude)}
+                              {l.customerLocation.accuracy != null ? ` (±${l.customerLocation.accuracy}m)` : ''} · Saved {formatDateTime(l.customerLocation.capturedAt)} ({l.customerLocation.source === 'gps' ? 'GPS' : 'Manual'})
+                            </p>
+                          </div>
+                          <LeafletMap
+                            center={[l.customerLocation.latitude, l.customerLocation.longitude]}
+                            zoom={15}
+                            markers={[
+                              {
+                                id: l.id,
+                                latitude: l.customerLocation.latitude,
+                                longitude: l.customerLocation.longitude,
+                                label: l.customerName,
+                                sublabel: l.customerLocation.permanentAddress,
+                                color: 'emerald',
+                                selected: true,
+                              },
+                            ]}
+                            className="w-full h-44 rounded-lg overflow-hidden border border-slate-200"
+                            ariaLabel="Saved customer location map"
+                          />
+                          <div className="flex items-center gap-4 text-xs">
+                            <a href={mapsUrl(l.customerLocation.latitude, l.customerLocation.longitude)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                              Open map <ExternalLink className="w-3 h-3" />
+                            </a>
+                            <a href={directionsUrl(l.customerLocation.latitude, l.customerLocation.longitude)} target="_blank" rel="noreferrer" className="link inline-flex items-center gap-1">
+                              <Navigation className="w-3 h-3" /> Open Directions
+                            </a>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-xs text-slate-500">No permanent customer location saved yet.</p>
+                      )}
+                    </div>
                     <p className="section-label -mb-3">Onboarding</p>
                     <dl className="card grid grid-cols-3 gap-3 p-4">
                       <Field label="Registration"><span className="capitalize">{l.onboarding.registrationStatus.replace(/_/g, ' ')}</span></Field>
@@ -202,6 +263,16 @@ export const LeadDetailDrawer: React.FC<{ leadId: string; onClose: () => void }>
       {l && modal === 'status' && <LeadStatusModal lead={l} onClose={() => setModal(null)} />}
       {l && modal === 'assign' && <AssignLeadModal leads={[l]} onClose={() => setModal(null)} />}
       {l && modal === 'followup' && <FollowUpFormModal leadId={l.id} onClose={() => setModal(null)} />}
+      {l && modal === 'location' && (
+        <CustomerLocationModal
+          lead={l}
+          onClose={() => setModal(null)}
+          onSave={async (payload) => {
+            await saveLocation({ id: l.id, ...payload }).unwrap();
+            dispatch(pushToast('success', 'Customer permanent location saved.'));
+          }}
+        />
+      )}
     </div>
   );
 };

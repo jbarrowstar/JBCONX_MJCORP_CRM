@@ -92,6 +92,42 @@ export const formatDuration = (minutes: number): string => {
 /** Link that opens a coordinate in an external map. The CRM itself never sends coordinates to a third party. */
 export const mapsUrl = (lat: number, lng: number): string => `https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=17/${lat}/${lng}`;
 
+/** Link that opens navigation directions to a saved coordinate in Google Maps / device map app. */
+export const directionsUrl = (lat: number, lng: number): string => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+
+export type TrackingSessionStatusValue = 'pending' | 'active' | 'declined' | 'ended';
+
+export interface TrackingSessionDto {
+  id: string;
+  agentId: string;
+  agent: { id: string; name: string; employeeCode?: string } | null;
+  teamId: string | null;
+  team?: { id: string; name: string } | null;
+  requestedBy: { id: string; name: string; role?: string } | null;
+  reason: string;
+  status: TrackingSessionStatusValue;
+  startsAt: string;
+  endsAt: string;
+  intervalSeconds: number;
+  acceptedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+}
+
+export interface LocationTrailPointDto {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+  address?: string | null;
+  recordedAt: string;
+}
+
+export interface TrackingLiveItemDto {
+  session: TrackingSessionDto;
+  isStale?: boolean;
+  lastLocation: LocationTrailPointDto | null;
+}
+
 export const formatCoords = (lat?: number, lng?: number): string =>
   lat == null || lng == null ? '—' : `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
 

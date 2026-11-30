@@ -1,7 +1,7 @@
 import { unwrap } from '@shared/api/types';
 import type { ApiSuccess } from '@shared/api/types';
 import type {
-  AgentPerformanceReport, AttendanceSummaryReport, DashboardDto, DateRangeInput, LeadFunnelReport, OnboardingProgress,
+  AgentPerformanceReport, AttendanceSummaryReport, CampaignPerformanceReport, DashboardDto, DateRangeInput, LeadFunnelReport, OnboardingProgress,
   TeamPerformanceReport, VisitSummaryReport,
 } from '@shared/api/reports';
 import { baseApi } from './baseApi';
@@ -25,10 +25,15 @@ export const dashboardApi = baseApi.injectEndpoints({
     getVisitSummary: build.query<VisitSummaryReport, DateRangeInput>(report<VisitSummaryReport>('visit-summary')),
     getOnboardingProgress: build.query<OnboardingProgress, DateRangeInput>(report<OnboardingProgress>('onboarding-progress')),
     getLeadFunnel: build.query<LeadFunnelReport, DateRangeInput>(report<LeadFunnelReport>('lead-funnel')),
+    getCampaignPerformance: build.query<CampaignPerformanceReport, DateRangeInput>({
+      query: (params) => ({ url: '/reports/campaign-performance', params }),
+      transformResponse: (r: ApiSuccess<CampaignPerformanceReport>) => unwrap(r),
+      providesTags: ['Report', 'Lead', 'Campaign'],
+    }),
   }),
 });
 
 export const {
   useGetDashboardQuery, useGetTeamPerformanceQuery, useGetAgentPerformanceQuery, useGetAttendanceSummaryQuery,
-  useGetVisitSummaryQuery, useGetOnboardingProgressQuery, useGetLeadFunnelQuery,
+  useGetVisitSummaryQuery, useGetOnboardingProgressQuery, useGetLeadFunnelQuery, useGetCampaignPerformanceQuery,
 } = dashboardApi;

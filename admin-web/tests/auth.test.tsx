@@ -50,7 +50,7 @@ describe('login screen', () => {
   it('a manager signs in with the real backend and lands on the dashboard; token kept for the tab only', async () => {
     const ctx = renderApp('/login');
     await signInViaUi(ctx, w.manager.email);
-    expect(await screen.findByText('Marketing Manager', { selector: 'span' })).toBeInTheDocument();
+    expect(await screen.findByText('Marketing Manager')).toBeInTheDocument();
     expect(screen.getAllByText(w.manager.name).length).toBeGreaterThan(0);
     const token = window.sessionStorage.getItem(TOKEN_KEY);
     expect(token).toBeTruthy();
@@ -63,7 +63,7 @@ describe('login screen', () => {
   it('"keep me signed in" persists the token in localStorage', async () => {
     const ctx = renderApp('/login');
     await signInViaUi(ctx, w.manager.email, PASSWORD, { remember: true });
-    await screen.findByText('Marketing Manager', { selector: 'span' });
+    await screen.findByText('Marketing Manager');
     expect(window.localStorage.getItem(TOKEN_KEY)).toBeTruthy();
     expect(window.sessionStorage.getItem(TOKEN_KEY)).toBeNull();
   });
@@ -71,7 +71,7 @@ describe('login screen', () => {
   it('a field agent cannot use the admin web: message shown, nothing stored', async () => {
     const ctx = renderApp('/login');
     await signInViaUi(ctx, w.agent.email);
-    expect(await screen.findByText(/for the Field Agent mobile app/i)).toBeInTheDocument();
+    expect(await screen.findByText(/for the Pilot mobile app/i)).toBeInTheDocument();
     expect(window.sessionStorage.getItem(TOKEN_KEY)).toBeNull();
     expect(ctx.store.getState().auth.status).toBe('anonymous');
     expect(screen.queryByText('Staff Management')).not.toBeInTheDocument();
@@ -109,22 +109,22 @@ describe('session restore and route guards', () => {
   it('navigation is role based: manager sees Settings, team leader does not and is redirected away from it', async () => {
     window.sessionStorage.setItem(TOKEN_KEY, await loginApi(w.manager.email));
     const m = renderApp('/admin/dashboard');
-    const nav = await screen.findByRole('navigation');
+    const nav = await screen.findByRole('navigation', { name: 'Main navigation' });
     expect(within(nav).getByText('Settings')).toBeInTheDocument();
     expect(within(nav).getByText('Staff Management')).toBeInTheDocument();
     m.unmount();
 
     window.sessionStorage.setItem(TOKEN_KEY, await loginApi(w.leader.email));
     renderApp('/admin/settings');
-    const nav2 = await screen.findByRole('navigation');
+    const nav2 = await screen.findByRole('navigation', { name: 'Main navigation' });
     expect(within(nav2).queryByText('Settings')).not.toBeInTheDocument();
-    expect(await screen.findByText(/Dashboard/, { selector: 'span' })).toBeInTheDocument(); // redirected to the dashboard
+    expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument(); // redirected to the dashboard
     expect(screen.queryByRole('heading', { name: /settings/i })).not.toBeInTheDocument();
   });
 
   it('sample-data screens carry a visible preview banner; live screens do not', async () => {
     window.sessionStorage.setItem(TOKEN_KEY, await loginApi(w.manager.email));
-    const ctx = renderApp('/admin/tracking');
+    const ctx = renderApp('/admin/onboarding');
     expect(await screen.findByText(/Preview screen\./)).toBeInTheDocument();
     ctx.unmount();
     renderApp('/admin/leads');
@@ -147,7 +147,7 @@ describe('sign out and revoked sessions', () => {
   it('sign out clears the stored token, returns to login and the server revokes the token', async () => {
     const ctx = renderApp('/login');
     await signInViaUi(ctx, w.manager.email);
-    await screen.findByText('Marketing Manager', { selector: 'span' });
+    await screen.findByText('Marketing Manager');
     const token = window.sessionStorage.getItem(TOKEN_KEY)!;
     await ctx.user.click(screen.getByTitle('Sign out'));
     expect(await screen.findByRole('heading', { name: /sign in to your workspace/i })).toBeInTheDocument();
@@ -159,11 +159,11 @@ describe('sign out and revoked sessions', () => {
     const victim = await createManager();
     const ctx = renderApp('/login');
     await signInViaUi(ctx, victim.email);
-    await screen.findByText('Marketing Manager', { selector: 'span' });
+    await screen.findByText('Marketing Manager');
     const off = await call(`/users/${victim.id}/status`, { method: 'PATCH', token: w.adminToken, body: { isActive: false } });
     expect(off.status).toBe(200);
     // any further request now fails with 401 and must drop the session
-    await ctx.user.click(within(screen.getByRole('navigation')).getByText('Team Management'));
+    await ctx.user.click(within(screen.getByRole('navigation', { name: 'Main navigation' })).getByText('Team Management'));
     await waitFor(() => expect(ctx.store.getState().auth.status).toBe('anonymous'));
     expect(await screen.findByRole('heading', { name: /sign in to your workspace/i })).toBeInTheDocument();
     expect(window.sessionStorage.getItem(TOKEN_KEY)).toBeNull();
@@ -179,7 +179,7 @@ describe('change password', () => {
   it('rejects a wrong current password, accepts the right one, keeps this session and revokes the old token', async () => {
     const ctx = renderApp('/login');
     await signInViaUi(ctx, w.manager.email);
-    await screen.findByText('Marketing Manager', { selector: 'span' });
+    await screen.findByText('Marketing Manager');
     const oldToken = window.sessionStorage.getItem(TOKEN_KEY)!;
 
     await ctx.user.click(screen.getByLabelText('Change password'));
@@ -207,7 +207,7 @@ describe('change password', () => {
   it('client-side policy: weak or mismatching passwords never reach the server', async () => {
     const ctx = renderApp('/login');
     await signInViaUi(ctx, w.manager.email);
-    await screen.findByText('Marketing Manager', { selector: 'span' });
+    await screen.findByText('Marketing Manager');
     await ctx.user.click(screen.getByLabelText('Change password'));
     const dialog = await screen.findByRole('dialog', { name: 'Change password' });
     await ctx.user.type(within(dialog).getByLabelText('Current password'), PASSWORD);

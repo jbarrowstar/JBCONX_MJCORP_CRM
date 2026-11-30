@@ -31,12 +31,12 @@ export const AgentDashboardPage: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-white/90" />
-              <span className="text-xs uppercase tracking-wider text-white/90 font-black">Field Agent Representative</span>
+              <span className="text-xs uppercase tracking-wider text-white/90 font-black">Pilot Representative</span>
               <span className="text-[10px] bg-white/20 px-2.5 py-0.5 rounded-full border border-white/20 font-bold">
-                {user?.teamName || 'Northern Squad'}
+                {user?.team?.name || 'Northern Squad'}
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-white">Welcome, {user?.name || 'Agent'}</h1>
+            <h1 className="text-2xl sm:text-3xl font-black mt-2 tracking-tight text-white">Welcome, {user?.name || 'Pilot'}</h1>
             <p className="text-xs sm:text-sm text-white/80 mt-1 max-w-lg font-medium">
               Daily quota target tracking, fast customer capture, and scheduled meetings.
             </p>

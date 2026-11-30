@@ -85,7 +85,7 @@ export const StaffManagementPage: React.FC = () => {
           <h1 className="page-title">Staff Management</h1>
           <p className="page-subtitle">
             {canCreate
-              ? 'Create and manage marketing managers, team leaders and field agents.'
+              ? 'Create and manage marketing managers, team leaders and Pilots.'
               : 'People in your team. Only managers and administrators can change staff accounts.'}
           </p>
         </div>

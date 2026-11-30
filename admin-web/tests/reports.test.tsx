@@ -64,7 +64,7 @@ describe('other report tabs', () => {
   it('agent performance: per-agent figures', async () => {
     await loginAsToken(m.leader.email);
     const ctx = renderApp('/admin/reports');
-    await ctx.user.click(await screen.findByRole('tab', { name: 'Agent performance' }));
+    await ctx.user.click(await screen.findByRole('tab', { name: 'Pilot performance' }));
     const row = await rowFor('agent-report', m.agent.name);
     // Agent, Team, Target, Leads, Open, Converted, Conversion, Converted in range, Visits, Follow-ups done, Days
     expect([2, 3, 4, 5, 6, 7, 8, 9, 10].map((i) => cell(row, i))).toEqual(['12', '5', '3', '1', '20%', '1', '1', '1', '1']);

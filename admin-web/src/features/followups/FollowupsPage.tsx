@@ -88,8 +88,8 @@ export const FollowupsPage: React.FC = () => {
               <option value="">All types</option>
               {FOLLOWUP_TYPES.map((t) => <option key={t} value={t}>{FOLLOWUP_TYPE_LABELS[t]}</option>)}
             </select>
-            <select aria-label="Filter by agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
-              <option value="">All agents</option>
+            <select aria-label="Filter by Pilot" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
+              <option value="">All Pilots</option>
               {agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
           </div>
@@ -109,7 +109,7 @@ export const FollowupsPage: React.FC = () => {
                   <tr>
                     <th>Task</th>
                     <th>Customer</th>
-                    <th>Agent</th>
+                    <th>Pilot</th>
                     <th>Due</th>
                     <th>Notes</th>
                     <th>Status</th>

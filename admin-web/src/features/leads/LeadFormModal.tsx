@@ -3,11 +3,16 @@ import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { fieldErrors, normalizeError } from '@shared/api/errors';
-import { PRIORITIES, PRIORITY_LABELS, localInputToIso, type LeadDto, type PriorityValue } from '@shared/api/crm';
+import {
+  PRIORITIES, PRIORITY_LABELS, SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABELS, localInputToIso,
+  type LeadDto, type PriorityValue, type SocialPlatformValue,
+} from '@shared/api/crm';
 import { Modal } from '../../components/common/Modal';
 import { InlineError } from '../../components/common/States';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
-import { useCreateLeadMutation, useGetPublicSettingsQuery, useUpdateLeadMutation } from '../../redux/services/crmApi';
+import {
+  useCreateLeadMutation, useGetPublicSettingsQuery, useListCampaignsQuery, useUpdateLeadMutation,
+} from '../../redux/services/crmApi';
 import type { CreateLeadInput, UpdateLeadInput } from '../../redux/services/crmApi';
 import { useListStaffQuery } from '../../redux/services/staffApi';
 import { useListTeamsQuery } from '../../redux/services/teamApi';
@@ -27,6 +32,8 @@ const schema = z.object({
   teamId: z.string(),
   assignedAgentId: z.string(),
   followUpAt: z.string(),
+  socialPlatform: z.string(),
+  campaignId: z.string(),
 });
 type Form = z.infer<typeof schema>;
 
@@ -57,12 +64,14 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
       address: lead?.address ?? '', city: lead?.city ?? '', state: lead?.state ?? '', leadSource: lead?.leadSource ?? '',
       interestedService: lead?.interestedService ?? '', priority: (lead?.priority ?? 'medium') as PriorityValue,
       remarks: lead?.remarks ?? '', teamId: '', assignedAgentId: '', followUpAt: '',
+      socialPlatform: lead?.socialPlatform ?? '', campaignId: lead?.campaignId ?? '',
     },
   });
 
   const teamId = watch('teamId');
   const isLeader = actor.role === 'team_leader';
   const { data: teams } = useListTeamsQuery({ limit: 100, isActive: true }, { skip: editing || isLeader });
+  const { data: campaigns } = useListCampaignsQuery({ limit: 100 });
   const { data: agents } = useListStaffQuery(
     { role: 'field_agent', isActive: true, limit: 100, sort: 'name', order: 'asc', ...(teamId && { teamId }) },
     { skip: editing }
@@ -88,6 +97,8 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
           ...(v.teamId && !v.assignedAgentId && { teamId: v.teamId }),
           ...(v.assignedAgentId && { assignedAgentId: v.assignedAgentId }),
           ...(v.followUpAt && { nextFollowUpAt: localInputToIso(v.followUpAt) }),
+          ...(v.socialPlatform && { socialPlatform: v.socialPlatform as SocialPlatformValue }),
+          ...(v.campaignId && { campaignId: v.campaignId }),
           ...(allowDuplicate && { allowDuplicate: true }),
         };
         saved = await createLead(input).unwrap();
@@ -105,6 +116,8 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
         if (cmp('interestedService', lead!.interestedService)) changes.interestedService = v.interestedService.trim();
         if (v.priority !== lead!.priority) changes.priority = v.priority;
         if (cmp('remarks', lead!.remarks)) changes.remarks = v.remarks.trim() || null;
+        if (cmp('socialPlatform', lead!.socialPlatform)) changes.socialPlatform = (v.socialPlatform || null) as SocialPlatformValue | null;
+        if (cmp('campaignId', lead!.campaignId)) changes.campaignId = v.campaignId || null;
         if (Object.keys(changes).length === 0) {
           onClose();
           return;
@@ -195,6 +208,24 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
             <input id="lf-service" className={input} {...register('interestedService')} />
             {err('interestedService')}
           </div>
+          <div>
+            <label htmlFor="lf-platform" className={label}>Social media platform</label>
+            <Controller control={control} name="socialPlatform" render={({ field }) => (
+              <select id="lf-platform" className={input} {...field}>
+                <option value="">Auto / none</option>
+                {SOCIAL_PLATFORMS.map((p) => <option key={p} value={p}>{SOCIAL_PLATFORM_LABELS[p]}</option>)}
+              </select>
+            )} />
+          </div>
+          <div>
+            <label htmlFor="lf-campaign" className={label}>Marketing campaign</label>
+            <Controller control={control} name="campaignId" render={({ field }) => (
+              <select id="lf-campaign" className={input} {...field}>
+                <option value="">No campaign</option>
+                {campaigns?.items.map((c) => <option key={c.id} value={c.id}>{c.name} ({SOCIAL_PLATFORM_LABELS[c.platform]})</option>)}
+              </select>
+            )} />
+          </div>
         </div>
 
         <div>
@@ -218,7 +249,7 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
                 </div>
               )}
               <div>
-                <label htmlFor="lf-agent" className={label}>Assign to agent</label>
+                <label htmlFor="lf-agent" className={label}>Assign to Pilot</label>
                 <Controller control={control} name="assignedAgentId" render={({ field }) => (
                   <select id="lf-agent" className={input} {...field}>
                     <option value="">Leave unassigned{isLeader ? ' (auto if enabled)' : ''}</option>
@@ -230,7 +261,7 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
             <div>
               <label htmlFor="lf-fu" className={label}>First follow-up (call)</label>
               <input id="lf-fu" type="datetime-local" className={input} {...register('followUpAt')} />
-              <p className="text-[11px] text-slate-400 mt-1">Optional. Schedules a call reminder for the assigned agent.</p>
+              <p className="text-[11px] text-slate-400 mt-1">Optional. Schedules a call reminder for the assigned Pilot.</p>
             </div>
           </div>
         )}

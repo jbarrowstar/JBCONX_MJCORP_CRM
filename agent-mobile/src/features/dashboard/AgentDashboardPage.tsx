@@ -39,7 +39,7 @@ export const AgentDashboardPage: React.FC = () => {
         <div className="relative flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
           <div className="min-w-0">
             <p className="text-xs font-medium text-brand-300">{user?.team?.name ?? 'No team yet'}</p>
-            <h1 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight mt-1">Welcome, {user?.name ?? 'Agent'}</h1>
+            <h1 className="font-display text-2xl sm:text-[28px] font-bold tracking-tight mt-1">Welcome, {user?.name ?? 'Pilot'}</h1>
             <p className="mt-3 inline-flex items-center gap-2 text-[13px] text-slate-200">
               <span className={`inline-flex items-center justify-center w-6 h-6 rounded-full ${checkedIn ? 'bg-emerald-500/20 text-emerald-300' : 'bg-white/10 text-slate-300'}`}>
                 <UserCheck className="w-3.5 h-3.5" />

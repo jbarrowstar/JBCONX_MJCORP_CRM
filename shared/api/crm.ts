@@ -1,4 +1,4 @@
-/** Lead / follow-up types and display config shared by the admin web and the agent mobile app (mirrors backend docs/API_CONTRACT.md). */
+/** Lead / follow-up / pipeline / campaign / Meta integration types and display config shared by admin web and Pilot mobile apps. */
 
 export const LEAD_STATUSES = ['new', 'assigned', 'contacted', 'interested', 'meeting_scheduled', 'converted', 'lost'] as const;
 export type LeadStatusValue = (typeof LEAD_STATUSES)[number];
@@ -23,9 +23,75 @@ export const LEAD_STATUS_STYLES: Record<LeadStatusValue, string> = {
   lost: 'bg-rose-50 text-rose-700 border-rose-200 [--dot:theme(colors.rose.500)]',
 };
 
+export const PIPELINE_STAGES = [
+  'new_lead',
+  'unassigned',
+  'assigned',
+  'contacted',
+  'interested',
+  'follow_up',
+  'meeting_scheduled',
+  'site_visit',
+  'documentation',
+  'converted',
+  'lost',
+] as const;
+export type PipelineStageValue = (typeof PIPELINE_STAGES)[number];
+
+export const PIPELINE_STAGE_LABELS: Record<PipelineStageValue, string> = {
+  new_lead: 'New Lead',
+  unassigned: 'Unassigned',
+  assigned: 'Assigned',
+  contacted: 'Contacted',
+  interested: 'Interested',
+  follow_up: 'Follow-up',
+  meeting_scheduled: 'Meeting Scheduled',
+  site_visit: 'Site Visit',
+  documentation: 'Documentation',
+  converted: 'Converted',
+  lost: 'Lost',
+};
+
+export const PIPELINE_STAGE_STYLES: Record<PipelineStageValue, string> = {
+  new_lead: 'bg-slate-50 text-slate-700 border-slate-200',
+  unassigned: 'bg-orange-50 text-orange-700 border-orange-200',
+  assigned: 'bg-brand-50 text-brand-700 border-brand-200',
+  contacted: 'bg-sky-50 text-sky-700 border-sky-200',
+  interested: 'bg-violet-50 text-violet-700 border-violet-200',
+  follow_up: 'bg-cyan-50 text-cyan-800 border-cyan-200',
+  meeting_scheduled: 'bg-amber-50 text-amber-800 border-amber-200',
+  site_visit: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+  documentation: 'bg-teal-50 text-teal-800 border-teal-200',
+  converted: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  lost: 'bg-rose-50 text-rose-700 border-rose-200',
+};
+
+export const SOCIAL_PLATFORMS = [
+  'facebook',
+  'instagram',
+  'google_ads',
+  'website',
+  'whatsapp',
+  'referral',
+  'direct_enquiry',
+  'other',
+] as const;
+export type SocialPlatformValue = (typeof SOCIAL_PLATFORMS)[number];
+
+export const SOCIAL_PLATFORM_LABELS: Record<SocialPlatformValue, string> = {
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  google_ads: 'Google Ads',
+  website: 'Website',
+  whatsapp: 'WhatsApp',
+  referral: 'Referral',
+  direct_enquiry: 'Direct Enquiry',
+  other: 'Other',
+};
+
 export const CLOSED_STATUSES: readonly LeadStatusValue[] = ['converted', 'lost'];
 
-/** Statuses a field agent may set (the backend enforces this too). */
+/** Statuses a Pilot (field_agent) may set (the backend enforces this too). */
 export const AGENT_SETTABLE_STATUSES: readonly LeadStatusValue[] = ['contacted', 'interested', 'meeting_scheduled', 'converted', 'lost'];
 /** Statuses managers/leaders may set manually (`new`/`assigned` come from assignment). */
 export const STAFF_SETTABLE_STATUSES: readonly LeadStatusValue[] = ['contacted', 'interested', 'meeting_scheduled', 'converted', 'lost'];
@@ -58,6 +124,21 @@ export interface Ref {
   name: string;
   employeeCode?: string;
   role?: string;
+  campaignCode?: string;
+  platform?: SocialPlatformValue;
+}
+
+export interface CustomerLocationDto {
+  latitude: number;
+  longitude: number;
+  accuracy: number | null;
+  permanentAddress: string;
+  city: string;
+  state: string;
+  postalCode: string | null;
+  capturedAt: string;
+  capturedBy: string | null;
+  source: 'gps' | 'manual';
 }
 
 export interface LeadDto {
@@ -72,12 +153,24 @@ export interface LeadDto {
   leadSource: string;
   interestedService: string;
   status: LeadStatusValue;
+  pipelineStage: PipelineStageValue;
   priority: PriorityValue;
   teamId: string | null;
   team: Ref | null;
   assignedAgentId: string | null;
   assignedAgent: Ref | null;
   createdBy: Ref | null;
+  socialPlatform: SocialPlatformValue | null;
+  campaignId: string | null;
+  campaign: Ref | null;
+  externalCampaignId: string | null;
+  campaignName: string | null;
+  adId: string | null;
+  adName: string | null;
+  formId: string | null;
+  externalLeadId: string | null;
+  externalCreatedAt: string | null;
+  customerLocation: CustomerLocationDto | null;
   remarks: string | null;
   lostReason: string | null;
   nextFollowUpAt: string | null;
@@ -87,6 +180,79 @@ export interface LeadDto {
   onboarding: { registrationStatus: string; documentStatus: string; onboardingStatus: string };
   createdAt: string;
   updatedAt: string;
+}
+
+export type CampaignStatusValue = 'draft' | 'active' | 'paused' | 'completed';
+
+export interface CampaignDto {
+  id: string;
+  campaignCode: string;
+  name: string;
+  platform: SocialPlatformValue;
+  externalCampaignId: string | null;
+  status: CampaignStatusValue;
+  budget: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  description: string | null;
+  defaultTeamId: string | null;
+  defaultTeam: Ref | null;
+  defaultAgentId: string | null;
+  defaultAgent: Ref | null;
+  isActive: boolean;
+  metrics: {
+    totalLeads: number;
+    contactedLeads: number;
+    interestedLeads: number;
+    convertedLeads: number;
+    lostLeads: number;
+    conversionRate: number;
+  };
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface MetaIntegrationDto {
+  id: string;
+  provider: 'meta';
+  enabled: boolean;
+  appId: string;
+  hasAppSecret: boolean;
+  hasVerifyToken: boolean;
+  hasPageAccessToken: boolean;
+  pageId: string;
+  pageName: string;
+  instagramAccountId: string;
+  graphApiVersion: string;
+  formIds: string[];
+  defaultTeamId: string | null;
+  defaultLeadSource: string;
+  autoAssign: boolean;
+  connectionStatus: 'disconnected' | 'connected' | 'error';
+  lastSyncedAt: string | null;
+  lastWebhookAt: string | null;
+  lastError: string | null;
+  webhookPath: string;
+  updatedAt: string;
+}
+
+export interface WebhookLogDto {
+  id: string;
+  provider: 'meta';
+  eventType: 'leadgen' | 'sync' | 'verification' | 'test';
+  platform: 'facebook' | 'instagram' | 'other';
+  externalLeadId: string | null;
+  formId: string | null;
+  pageId: string | null;
+  adId: string | null;
+  campaignId: string | null;
+  status: 'received' | 'processed' | 'duplicate' | 'ignored' | 'failed';
+  lead: { id: string; leadCode: string; customerName: string } | null;
+  payloadSummary: Record<string, unknown> | null;
+  errorMessage: string | null;
+  attempts: number;
+  processedAt: string | null;
+  createdAt: string;
 }
 
 export interface FollowUpDto {
@@ -130,6 +296,7 @@ export interface FollowUpSummary {
 export interface PublicSettings {
   organization: { name: string };
   attendance: { timezone: string };
+  tracking?: { enabled: boolean; defaultIntervalSeconds: number };
   operational: { agentsCanCreateLeads: boolean; requireCheckInForVisits: boolean; leadSources: string[] };
 }
 
@@ -169,4 +336,5 @@ export const ACTIVITY_LABELS: Record<string, string> = {
   followup_cancelled: 'Follow-up cancelled',
   onboarding_change: 'Onboarding update',
   document: 'Document',
+  customer_location: 'Customer location saved',
 };

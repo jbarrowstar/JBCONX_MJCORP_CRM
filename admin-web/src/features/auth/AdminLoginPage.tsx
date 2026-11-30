@@ -44,14 +44,19 @@ export const AdminLoginPage: React.FC = () => {
     setTimeout(() => {
       setIsLoading(false);
       if (data.email && data.password.length >= 6) {
+        const now = new Date().toISOString();
         dispatch(
           setCredentials({
             user: {
               id: 'usr_admin_01',
               name: 'Alexander Wright',
               email: data.email,
-              role: 'ADMIN',
-              createdAt: new Date().toISOString(),
+              role: 'super_admin',
+              teamId: null,
+              team: null,
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
             },
             token: 'mock-jwt-admin-token-xyz',
           })

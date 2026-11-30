@@ -17,5 +17,5 @@ export const MOCK_CREDENTIALS = {
     { label: 'Marketing Manager', email: 'manager@jbconx.com', password: 'password123' },
     { label: 'Team Leader', email: 'leader@jbconx.com', password: 'password123' },
   ],
-  agent: [{ label: 'Field Agent', email: 'agent.miller@jbconx.com', password: 'password123' }],
+  agent: [{ label: 'Pilot', email: 'agent.miller@jbconx.com', password: 'password123' }],
 } as const;

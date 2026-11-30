@@ -92,7 +92,7 @@ export const TeamManagementPage: React.FC = () => {
         <EmptyState
           icon={Network}
           title={debounced ? 'No teams match your search' : canWrite ? 'No teams yet' : 'You are not part of a team yet'}
-          hint={canWrite && !debounced ? 'Create a team, then add a leader and agents.' : undefined}
+          hint={canWrite && !debounced ? 'Create a team, then add a leader and Pilots.' : undefined}
         />
       ) : (
         <>
@@ -136,7 +136,7 @@ export const TeamManagementPage: React.FC = () => {
 
                     <dl className="mt-5 grid grid-cols-3 rounded-lg border border-slate-200/80 divide-x divide-slate-200/80 text-center">
                       <div className="py-3">
-                        <dt className="text-2xs font-medium text-slate-500">Agents</dt>
+                        <dt className="text-2xs font-medium text-slate-500">Pilots</dt>
                         <dd className="font-display text-lg font-bold text-slate-900 tabular-nums">{team.agentCount}</dd>
                       </div>
                       <div className="py-3">
@@ -179,7 +179,7 @@ export const TeamManagementPage: React.FC = () => {
       {deleteFor && (
         <ConfirmDialog
           title="Delete team"
-          message={`Delete "${deleteFor.name}"? A team that still has agents or leads cannot be deleted. Deactivate it instead.`}
+          message={`Delete "${deleteFor.name}"? A team that still has Pilots or leads cannot be deleted. Deactivate it instead.`}
           confirmLabel="Delete team"
           danger
           busy={deleting}

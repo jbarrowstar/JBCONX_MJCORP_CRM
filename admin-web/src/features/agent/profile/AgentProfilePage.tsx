@@ -25,7 +25,7 @@ export const AgentProfilePage: React.FC = () => {
   return (
     <div className="p-4 space-y-4">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Agent Profile</h1>
+        <h1 className="text-xl font-bold text-slate-900">Pilot Profile</h1>
         <p className="text-xs text-slate-500">Account status & performance metrics</p>
       </div>
 
@@ -37,9 +37,9 @@ export const AgentProfilePage: React.FC = () => {
         <div>
           <h2 className="text-base font-bold text-slate-900">{user?.name}</h2>
           <span className="text-[10px] font-mono bg-blue-50 text-[#274C77] px-2.5 py-0.5 rounded-full font-bold">
-            AGENT-ID: AGT-101
+            PILOT-ID: AGT-101
           </span>
-          <p className="text-xs text-slate-500 mt-1">{user?.teamName || 'Northern Squad'}</p>
+          <p className="text-xs text-slate-500 mt-1">{user?.team?.name || 'Northern Squad'}</p>
         </div>
 
         {/* Contact Strip */}

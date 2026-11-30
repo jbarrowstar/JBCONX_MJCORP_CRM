@@ -40,7 +40,7 @@ export const AgentLoginPage: React.FC = () => {
       const result = await login(data).unwrap();
       if (result.user.role !== 'field_agent') {
         if (!(import.meta.env.DEV && MOCK_API_ENABLED)) void fetch(`${API_BASE_URL}/auth/logout`, { method: 'POST', headers: { authorization: `Bearer ${result.token}` } }).catch(() => undefined);
-        setServerError('This app is for Field Agents. Managers and team leaders should use the admin web app.');
+        setServerError('This app is for Pilots. Managers and team leaders should use the admin web app.');
         return;
       }
       await mobileTokenStorage.set(result.token, true);
@@ -73,7 +73,7 @@ export const AgentLoginPage: React.FC = () => {
         </div>
 
         <div className="relative max-w-md">
-          <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-brand-300">Field Agent Portal</p>
+          <p className="text-2xs font-semibold uppercase tracking-[0.14em] text-brand-300">Pilot Portal</p>
           <h2 className="mt-3 font-display text-[34px] leading-[1.15] font-bold tracking-tight text-white">
             Everything you need for your day in the field.
           </h2>
@@ -110,7 +110,7 @@ export const AgentLoginPage: React.FC = () => {
             <div className="bg-white lg:bg-transparent rounded-xl border border-slate-200/80 lg:border-0 shadow-card lg:shadow-none p-6 sm:p-8 lg:p-0">
               <div className="mb-7">
                 <span className="inline-flex items-center gap-1.5 text-2xs font-semibold uppercase tracking-[0.1em] text-brand-600">
-                  <MapPin className="w-3.5 h-3.5" /> Field Agent Portal
+                  <MapPin className="w-3.5 h-3.5" /> Pilot Portal
                 </span>
                 <h1 className="mt-2 font-display text-[26px] leading-8 font-bold tracking-tight text-slate-900">Welcome back</h1>
                 <p className="text-[13px] text-slate-500 mt-1.5">Sign in with the work email your administrator gave you.</p>

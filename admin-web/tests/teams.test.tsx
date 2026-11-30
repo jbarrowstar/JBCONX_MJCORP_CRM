@@ -21,7 +21,7 @@ describe('team list (live data)', () => {
     await ctx.user.type(await screen.findByLabelText('Search teams'), w.tag);
     const alpha = await teamCard(w.team.name);
     expect(within(alpha).getByText(w.leader.name)).toBeInTheDocument();
-    expect(within(alpha).getByText('Agents').nextElementSibling).toHaveTextContent('1');
+    expect(within(alpha).getByText('Pilots').nextElementSibling).toHaveTextContent('1');
     await waitFor(async () => expect((await screen.findAllByTestId('team-card')).length).toBe(2));
     await ctx.user.clear(screen.getByLabelText('Search teams'));
     await ctx.user.type(screen.getByLabelText('Search teams'), `no-such-team-${uid()}`);
@@ -98,11 +98,11 @@ describe('roster', () => {
     expect(within(list).getByText(w.leader.name)).toBeInTheDocument();
     expect(within(list).getByText(w.agent.name)).toBeInTheDocument();
 
-    await ctx.user.click(within(dialog).getByRole('button', { name: /add agents/i }));
+    await ctx.user.click(within(dialog).getByRole('button', { name: /add pilots/i }));
     const box = await within(dialog).findByLabelText(new RegExp(freeAgent.name));
     await ctx.user.click(box);
     await ctx.user.click(within(dialog).getByRole('button', { name: /add 1 selected/i }));
-    expect(await screen.findByText(/1 agent\(s\) added/)).toBeInTheDocument();
+    expect(await screen.findByText(/1 Pilot\(s\) added/)).toBeInTheDocument();
     await waitFor(() => expect(within(within(dialog).getByTestId('roster-list')).getByText(freeAgent.name)).toBeInTheDocument());
     expect((await call(`/users/${freeAgent.id}`, { token: w.adminToken })).data.teamId).toBe(w.team.id);
 
@@ -160,7 +160,7 @@ describe('team leader view', () => {
     await ctx.user.click(within(card).getByRole('button', { name: /view roster/i }));
     const dialog = await screen.findByRole('dialog', { name: `${w.team.name} — roster` });
     expect(await within(dialog).findByText(w.agent.name)).toBeInTheDocument();
-    expect(within(dialog).queryByRole('button', { name: /add agents/i })).not.toBeInTheDocument();
+    expect(within(dialog).queryByRole('button', { name: /add pilots/i })).not.toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: /remove/i })).not.toBeInTheDocument();
   });
 });

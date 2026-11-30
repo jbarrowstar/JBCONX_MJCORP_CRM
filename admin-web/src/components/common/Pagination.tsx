@@ -9,7 +9,7 @@ export const Pagination: React.FC<{ meta: PageMeta; onPage: (page: number) => vo
   return (
     <div className="flex items-center justify-between gap-3 px-1 text-xs text-slate-500">
       <span>
-        Page <span className="font-semibold text-slate-700">{meta.page}</span> of {meta.totalPages} · {meta.total} total
+        {`Page ${meta.page} of ${meta.totalPages} · ${meta.total} total`}
       </span>
       <div className="flex gap-1.5">
         <button type="button" onClick={() => onPage(meta.page - 1)} disabled={meta.page <= 1 || busy} className="btn btn-secondary btn-sm">

@@ -37,15 +37,20 @@ export const AgentLoginPage: React.FC = () => {
     setIsLoading(true);
     setTimeout(() => {
       setIsLoading(false);
+      const now = new Date().toISOString();
       dispatch(
         setCredentials({
           user: {
             id: 'usr_mock_agent_1',
             name: 'David Miller',
             email: 'david.miller@jbconx.com',
-            role: 'AGENT',
-            teamName: 'Northern Squad',
-            createdAt: new Date().toISOString(),
+            employeeCode: 'AGT-101',
+            role: 'field_agent',
+            teamId: 'tm_1',
+            team: { id: 'tm_1', name: 'Northern Squad' },
+            isActive: true,
+            createdAt: now,
+            updatedAt: now,
           },
           token: 'mock-agent-jwt',
         })

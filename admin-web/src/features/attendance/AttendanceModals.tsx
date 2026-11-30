@@ -25,7 +25,7 @@ export const MarkAttendanceModal: React.FC<{ today: string; onClose: () => void 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (!agentId) return setError('Choose an agent.');
+    if (!agentId) return setError('Choose a Pilot.');
     if (!date) return setError('Choose a date.');
     try {
       await mark({ agentId, date, status, ...(remarks.trim() && { remarks: remarks.trim() }) }).unwrap();
@@ -40,11 +40,11 @@ export const MarkAttendanceModal: React.FC<{ today: string; onClose: () => void 
     <Modal title="Mark attendance" onClose={onClose} busy={isLoading} size="sm">
       <form onSubmit={submit} className="p-5 space-y-4">
         <InlineError message={error} />
-        <p className="text-[11px] text-slate-500">Use this for absences and approved leave. Days where the agent already checked in cannot be overwritten; correct the check-out instead.</p>
+        <p className="text-[11px] text-slate-500">Use this for absences and approved leave. Days where the Pilot already checked in cannot be overwritten; correct the check-out instead.</p>
         <div>
-          <label htmlFor="ma-agent" className={label}>Agent</label>
+          <label htmlFor="ma-agent" className={label}>Pilot</label>
           <select id="ma-agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={input}>
-            <option value="">Select an agent…</option>
+            <option value="">Select a Pilot…</option>
             {agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}{a.team ? ` — ${a.team.name}` : ''}</option>)}
           </select>
         </div>
@@ -97,7 +97,7 @@ export const CorrectCheckOutModal: React.FC<{ record: AttendanceDto; onClose: ()
     <Modal title={`Fix check-out — ${record.agent?.name ?? ''}`} onClose={onClose} busy={isLoading} size="sm">
       <form onSubmit={submit} className="p-5 space-y-4">
         <InlineError message={error} />
-        <p className="text-[11px] text-slate-500">For an agent who forgot to check out on {record.date}. The time must be after the check-in and not in the future.</p>
+        <p className="text-[11px] text-slate-500">For a Pilot who forgot to check out on {record.date}. The time must be after the check-in and not in the future.</p>
         <div>
           <label htmlFor="cc-when" className={label}>Check-out time</label>
           <input id="cc-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className={input} />

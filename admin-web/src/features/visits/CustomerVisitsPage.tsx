@@ -60,7 +60,7 @@ export const CustomerVisitsPage: React.FC = () => {
       <div className="page-header">
         <div>
           <h1 className="page-title">Customer Visits</h1>
-          <p className="page-subtitle">Visits recorded by field agents with GPS location, notes, outcome and photos.</p>
+          <p className="page-subtitle">Visits recorded by Pilots with GPS location, notes, outcome and photos.</p>
         </div>
       </div>
 
@@ -76,8 +76,8 @@ export const CustomerVisitsPage: React.FC = () => {
               <option value="">All teams</option>{teams?.items.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}
-          <select aria-label="Filter by agent" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
-            <option value="">All agents</option>{agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+          <select aria-label="Filter by Pilot" value={agentId} onChange={(e) => setAgentId(e.target.value)} className={sel}>
+            <option value="">All Pilots</option>{agents?.items.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
           <select aria-label="Filter by outcome" value={outcome} onChange={(e) => setOutcome(e.target.value as '' | VisitOutcomeValue)} className={sel}>
             <option value="">Any outcome</option>{VISIT_OUTCOMES.map((o) => <option key={o} value={o}>{VISIT_OUTCOME_LABELS[o]}</option>)}
@@ -94,14 +94,14 @@ export const CustomerVisitsPage: React.FC = () => {
         ) : isError ? (
           <div className="p-4"><ErrorState message={errorMessage(error)} onRetry={() => void refetch()} /></div>
         ) : data!.items.length === 0 ? (
-          <div className="p-4"><EmptyState icon={MapPin} title="No customer visits in this range" hint="Visits appear when field agents record them from the mobile app." /></div>
+          <div className="p-4"><EmptyState icon={MapPin} title="No customer visits in this range" hint="Visits appear when Pilots record them from the mobile app." /></div>
         ) : (
           <>
             <div className={`table-scroll transition-opacity ${isFetching ? 'opacity-60' : ''}`}>
               <table className="data-table min-w-[960px]" data-testid="visit-table">
                 <thead>
                   <tr>
-                    <th>Visited</th><th>Customer</th><th>Agent</th>
+                    <th>Visited</th><th>Customer</th><th>Pilot</th>
                     <th>Outcome</th><th>Location</th><th>Notes</th><th>Photos</th>
                   </tr>
                 </thead>

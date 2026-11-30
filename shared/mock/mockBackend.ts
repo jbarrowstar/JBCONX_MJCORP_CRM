@@ -10,9 +10,14 @@
 import type { FetchArgs } from '@reduxjs/toolkit/query';
 import type { User, UserRole } from '../types';
 import type {
-  FollowUpDto, FollowUpTypeValue, LeadActivityDto, LeadDto, LeadStatusValue, PriorityValue, PublicSettings,
+  CampaignDto, CampaignStatusValue, FollowUpDto, FollowUpTypeValue, LeadActivityDto, LeadDto, LeadStatusValue,
+  MetaIntegrationDto, PipelineStageValue, PriorityValue, PublicSettings, SocialPlatformValue, WebhookLogDto,
 } from '../api/crm';
-import type { AttendanceDto, AttendanceStatusValue, DocumentDto, VisitDto, VisitOutcomeValue, VisitStatusValue } from '../api/fieldwork';
+import { PIPELINE_STAGES } from '../api/crm';
+import type {
+  AttendanceDto, AttendanceStatusValue, DocumentDto, LocationTrailPointDto, TrackingSessionDto,
+  TrackingSessionStatusValue, VisitDto, VisitOutcomeValue, VisitStatusValue,
+} from '../api/fieldwork';
 
 /* ───────────────────────── types ───────────────────────── */
 
@@ -53,9 +58,49 @@ interface FollowUpRecord {
   updatedAt: string;
 }
 
-type LeadRecord = Omit<LeadDto, 'team' | 'assignedAgent' | 'createdBy' | 'nextFollowUpAt' | 'isFollowUpOverdue'> & { createdById: string | null };
+type LeadRecord = Omit<LeadDto, 'team' | 'assignedAgent' | 'createdBy' | 'nextFollowUpAt' | 'isFollowUpOverdue' | 'pipelineStage' | 'socialPlatform' | 'campaignId' | 'campaign' | 'externalCampaignId' | 'campaignName' | 'adId' | 'adName' | 'formId' | 'externalLeadId' | 'externalCreatedAt' | 'customerLocation'> & {
+  createdById: string | null;
+  pipelineStage?: LeadDto['pipelineStage'];
+  socialPlatform?: LeadDto['socialPlatform'];
+  campaignId?: string | null;
+  campaignName?: string | null;
+  customerLocation?: LeadDto['customerLocation'];
+};
 type AttendanceRecord = Omit<AttendanceDto, 'agent'>;
 type VisitRecord = Omit<VisitDto, 'lead' | 'agent' | 'photoCount'>;
+
+interface CampaignRecord {
+  id: string;
+  campaignCode: string;
+  name: string;
+  platform: SocialPlatformValue;
+  externalCampaignId: string | null;
+  status: CampaignStatusValue;
+  budget: number | null;
+  startDate: string | null;
+  endDate: string | null;
+  description: string | null;
+  defaultTeamId: string | null;
+  defaultAgentId: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface TrackingSessionRecord {
+  id: string;
+  agentId: string;
+  teamId: string | null;
+  requestedById: string;
+  reason: string;
+  status: TrackingSessionStatusValue;
+  startsAt: string;
+  endsAt: string;
+  intervalSeconds: number;
+  acceptedAt: string | null;
+  endedAt: string | null;
+  createdAt: string;
+}
 
 interface MockDb {
   version: number;
@@ -69,6 +114,11 @@ interface MockDb {
   attendance: AttendanceRecord[];
   visits: VisitRecord[];
   documents: DocumentDto[];
+  campaigns: CampaignRecord[];
+  metaIntegration: MetaIntegrationDto;
+  webhookLogs: WebhookLogDto[];
+  trackingSessions: TrackingSessionRecord[];
+  trackingEvents: Record<string, LocationTrailPointDto[]>;
   sessions: Record<string, string>; // token -> userId
 }
 
@@ -82,7 +132,7 @@ class HttpError extends Error {
 
 /* ───────────────────────── helpers ───────────────────────── */
 
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORAGE_KEY = 'jbconx.mock.db.v1';
 const TZ = 'Asia/Kolkata';
 const CLOSED: LeadStatusValue[] = ['converted', 'lost'];
@@ -114,7 +164,18 @@ const required = (body: Record<string, unknown>, fields: [string, string][]) => 
 
 const seed = (): MockDb => {
   const now = new Date();
-  const db: MockDb = { version: DB_VERSION, seq: 1000, users: [], passwords: {}, teams: [], leads: [], activities: [], followUps: [], attendance: [], visits: [], documents: [], sessions: {} };
+  const db: MockDb = {
+    version: DB_VERSION, seq: 1000, users: [], passwords: {}, teams: [], leads: [], activities: [], followUps: [],
+    attendance: [], visits: [], documents: [], campaigns: [],
+    metaIntegration: {
+      id: 'meta_default', provider: 'meta', enabled: false, appId: '', hasAppSecret: false, hasVerifyToken: false,
+      hasPageAccessToken: false, pageId: '', pageName: '', instagramAccountId: '', graphApiVersion: 'v21.0',
+      formIds: [], defaultTeamId: null, defaultLeadSource: 'Facebook', autoAssign: false,
+      connectionStatus: 'disconnected', lastSyncedAt: null, lastWebhookAt: null, lastError: null,
+      webhookPath: '/api/v1/integrations/meta/webhook', updatedAt: iso(now),
+    },
+    webhookLogs: [], trackingSessions: [], trackingEvents: {}, sessions: {},
+  };
 
   const team = (id: string, name: string, description: string | null, leaderId: string | null, isActive = true, created = 120): TeamRecord => ({
     id, name, description, isActive, leaderId, createdAt: iso(daysAgo(created)), updatedAt: iso(daysAgo(3)),
@@ -263,6 +324,20 @@ const seed = (): MockDb => {
       });
     }
   });
+  db.campaigns = [
+    {
+      id: 'camp_1', campaignCode: 'CMP-0001', name: 'Bengaluru Rooftop Solar Lead Ads', platform: 'facebook',
+      externalCampaignId: 'fb_cmp_101', status: 'active', budget: 50000, startDate: iso(daysAgo(20)), endDate: null,
+      description: 'Meta Lead Ads campaign for residential rooftop enquiries', defaultTeamId: 'team_alpha',
+      defaultAgentId: 'usr_agent', isActive: true, createdAt: iso(daysAgo(20)), updatedAt: iso(now),
+    },
+    {
+      id: 'camp_2', campaignCode: 'CMP-0002', name: 'Instagram Commercial EV & Solar', platform: 'instagram',
+      externalCampaignId: 'ig_cmp_202', status: 'active', budget: 35000, startDate: iso(daysAgo(12)), endDate: null,
+      description: 'Instagram Reels lead form generation', defaultTeamId: 'team_north',
+      defaultAgentId: 'usr_a3', isActive: true, createdAt: iso(daysAgo(12)), updatedAt: iso(now),
+    },
+  ];
   return db;
 };
 
@@ -327,6 +402,18 @@ const leadDto = (l: LeadRecord): LeadDto => {
   const next = pendingFollowUps(l.id)[0];
   return {
     ...l,
+    pipelineStage: l.pipelineStage ?? (l.status === 'new' ? (l.teamId ? 'unassigned' : 'new_lead') : (l.status as LeadDto['pipelineStage'])),
+    socialPlatform: l.socialPlatform ?? null,
+    campaignId: l.campaignId ?? null,
+    campaign: null,
+    externalCampaignId: null,
+    campaignName: l.campaignName ?? null,
+    adId: null,
+    adName: null,
+    formId: null,
+    externalLeadId: null,
+    externalCreatedAt: null,
+    customerLocation: l.customerLocation ?? null,
     team: teamRef(l.teamId),
     assignedAgent: ref(userById(l.assignedAgentId)),
     createdBy: ref(userById(l.createdById)),
@@ -597,6 +684,11 @@ const handleLeads = (me: User, method: string, parts: string[], p: Params, body:
     if (p.followUp === 'today') list = list.filter((l) => l.nextFollowUpAt && dayKey(new Date(l.nextFollowUpAt)) === today);
     if (p.followUp === 'upcoming') list = list.filter((l) => l.nextFollowUpAt && new Date(l.nextFollowUpAt) > now);
     if (p.followUp === 'none') list = list.filter((l) => !l.nextFollowUpAt);
+    if (p.socialPlatform) list = list.filter((l) => l.socialPlatform === p.socialPlatform);
+    if (p.campaignId) list = list.filter((l) => l.campaignId === p.campaignId);
+    if (p.pipelineStage) list = list.filter((l) => l.pipelineStage === p.pipelineStage);
+    if (p.createdFrom) list = list.filter((l) => l.createdAt >= p.createdFrom!);
+    if (p.createdTo) list = list.filter((l) => l.createdAt <= p.createdTo!);
     list = list.filter((l) => textMatch(p.search, l.customerName, l.mobileNumber, l.email, l.leadCode, l.city));
     const key = (p.sort ?? 'createdAt') as keyof LeadDto;
     const dir = p.order === 'asc' ? 1 : -1;
@@ -610,6 +702,28 @@ const handleLeads = (me: User, method: string, parts: string[], p: Params, body:
     const pg = paginate(list, p);
     return ok(pg.data, pg.meta);
   }
+  if (parts[1] === 'pipeline' && method === 'GET') {
+    let list = scopedLeads(me).map(leadDto);
+    if (p.socialPlatform) list = list.filter((l) => l.socialPlatform === p.socialPlatform);
+    if (p.campaignId) list = list.filter((l) => l.campaignId === p.campaignId);
+    if (p.leadSource) list = list.filter((l) => l.leadSource === p.leadSource);
+    if (p.teamId) list = list.filter((l) => l.teamId === p.teamId);
+    if (p.assignedAgentId) list = list.filter((l) => l.assignedAgentId === p.assignedAgentId);
+    if (p.status) { const set = p.status.split(','); list = list.filter((l) => set.includes(l.status)); }
+    if (p.createdFrom) list = list.filter((l) => l.createdAt >= p.createdFrom!);
+    if (p.createdTo) list = list.filter((l) => l.createdAt <= p.createdTo!);
+    list = list.filter((l) => textMatch(p.search, l.customerName, l.mobileNumber, l.email, l.leadCode, l.city));
+    const stages = Object.fromEntries(PIPELINE_STAGES.map((s) => [s, { count: 0, items: [] as LeadDto[] }])) as Record<PipelineStageValue, { count: number; items: LeadDto[] }>;
+    for (const l of list) {
+      stages[l.pipelineStage].count += 1;
+      stages[l.pipelineStage].items.push(l);
+    }
+    return ok({ total: list.length, stages });
+  }
+  if (parts[1] === 'import' && parts[2] === 'excel' && method === 'POST') {
+    requireRoles(me, ['super_admin', 'marketing_manager', 'team_leader']);
+    return ok({ totalRows: 0, importedCount: 0, duplicateCount: 0, failedCount: 0, imported: [], errors: [] }, {}, 'Excel import simulated (mock)');
+  }
   if (parts.length === 1 && method === 'POST') {
     required(body, [['customerName', 'Enter the customer name'], ['mobileNumber', 'Enter a mobile number'], ['city', 'Enter the city'], ['state', 'Enter the state'], ['leadSource', 'Choose a source'], ['interestedService', 'Enter the product or service']]);
     if (!/^[6-9]\d{9}$/.test(String(body.mobileNumber).replace(/\D/g, '').slice(-10))) fail(400, 'VALIDATION_ERROR', 'Please correct the highlighted fields.', [{ path: 'mobileNumber', message: 'Enter a valid mobile number' }]);
@@ -617,13 +731,17 @@ const handleLeads = (me: User, method: string, parts: string[], p: Params, body:
     const isAgent = me.role === 'field_agent';
     const agentId = isAgent ? me.id : (body.assignedAgentId as string) || null;
     const agent = userById(agentId);
+    const camp = body.campaignId ? d.campaigns.find((c) => c.id === body.campaignId) : null;
     const now = iso(new Date());
     const lead: LeadRecord = {
       id: nextId(d, 'lead'), leadCode: `LD-${String(100231 + d.leads.length + d.seq).padStart(6, '0')}`,
       customerName: String(body.customerName).trim(), mobileNumber: String(body.mobileNumber), email: (body.email as string) || null,
       address: (body.address as string) || null, city: String(body.city), state: String(body.state), leadSource: String(body.leadSource),
-      interestedService: String(body.interestedService), status: agentId ? 'assigned' : 'new', priority: (body.priority as PriorityValue) ?? 'medium',
+      interestedService: String(body.interestedService), status: agentId ? 'assigned' : 'new',
+      pipelineStage: agentId ? 'assigned' : ((body.teamId as string) ? 'unassigned' : 'new_lead'),
+      priority: (body.priority as PriorityValue) ?? 'medium',
       teamId: isAgent ? me.teamId : (body.teamId as string) || agent?.teamId || null, assignedAgentId: agentId, createdById: me.id,
+      socialPlatform: (body.socialPlatform as SocialPlatformValue) ?? null, campaignId: camp?.id ?? null, campaignName: camp?.name ?? null,
       remarks: (body.remarks as string) || null, lostReason: null, lastContactedAt: null, convertedAt: null,
       onboarding: { registrationStatus: 'not_started', documentStatus: 'not_requested', onboardingStatus: 'not_started' }, createdAt: now, updatedAt: now,
     };
@@ -654,7 +772,7 @@ const handleLeads = (me: User, method: string, parts: string[], p: Params, body:
   if (parts[2] === 'status' && method === 'PATCH') {
     const status = body.status as LeadStatusValue;
     if (!status) fail(400, 'VALIDATION_ERROR', 'Choose a status.', [{ path: 'status', message: 'Choose a status' }]);
-    if (me.role === 'field_agent' && !['contacted', 'interested', 'meeting_scheduled', 'converted', 'lost'].includes(status)) fail(403, 'PERMISSION_DENIED', 'Field agents cannot set that status.');
+    if (me.role === 'field_agent' && !['contacted', 'interested', 'meeting_scheduled', 'converted', 'lost'].includes(status)) fail(403, 'PERMISSION_DENIED', 'Pilots cannot set that status.');
     if (me.role === 'field_agent' && CLOSED.includes(lead.status)) fail(403, 'PERMISSION_DENIED', 'This lead is closed. Only your team leader can reopen it.');
     if (status === 'lost' && !String(body.lostReason ?? '').trim()) fail(400, 'VALIDATION_ERROR', 'Please correct the highlighted fields.', [{ path: 'lostReason', message: 'Enter the reason the lead was lost' }]);
     const from = lead.status;
@@ -666,6 +784,43 @@ const handleLeads = (me: User, method: string, parts: string[], p: Params, body:
     if (CLOSED.includes(status)) d.followUps.filter((f) => f.leadId === lead.id && f.status === 'pending').forEach((f) => { f.status = 'cancelled'; f.cancelledReason = 'Lead closed'; });
     addActivity(lead.id, 'status_change', `Status changed from ${from.replace('_', ' ')} to ${status.replace('_', ' ')}${body.remarks ? ` — ${body.remarks}` : ''}`, me.id);
     return ok(leadDto(lead), {}, 'Status updated (mock)');
+  }
+  if (parts[2] === 'pipeline-stage' && method === 'PATCH') {
+    const stage = body.stage as PipelineStageValue;
+    const stageToStatus: Record<PipelineStageValue, LeadStatusValue> = {
+      new_lead: 'new', unassigned: 'new', assigned: 'assigned', contacted: 'contacted', interested: 'interested',
+      follow_up: 'interested', meeting_scheduled: 'meeting_scheduled', site_visit: 'meeting_scheduled',
+      documentation: 'meeting_scheduled', converted: 'converted', lost: 'lost',
+    };
+    const nextStatus = stageToStatus[stage];
+    if (!nextStatus) fail(400, 'VALIDATION_ERROR', 'Choose a valid pipeline stage.');
+    if (stage === 'lost' && !String(body.lostReason ?? '').trim()) fail(400, 'VALIDATION_ERROR', 'Enter the reason the lead was lost.');
+    if (body.assignedAgentId !== undefined) lead.assignedAgentId = (body.assignedAgentId as string) || null;
+    if (body.teamId !== undefined) lead.teamId = (body.teamId as string) || null;
+    lead.pipelineStage = stage;
+    lead.status = nextStatus;
+    lead.lostReason = stage === 'lost' ? String(body.lostReason) : null;
+    lead.convertedAt = stage === 'converted' ? iso(new Date()) : null;
+    lead.updatedAt = iso(new Date());
+    addActivity(lead.id, 'status_change', (body.remarks as string) || `Pipeline stage moved to ${stage}`, me.id);
+    return ok(leadDto(lead), {}, 'Pipeline stage updated (mock)');
+  }
+  if (parts[2] === 'location' && method === 'PUT') {
+    lead.customerLocation = {
+      latitude: Number(body.latitude),
+      longitude: Number(body.longitude),
+      accuracy: body.accuracy != null ? Number(body.accuracy) : null,
+      permanentAddress: String(body.permanentAddress ?? ''),
+      city: String(body.city ?? lead.city),
+      state: String(body.state ?? lead.state),
+      postalCode: body.postalCode ? String(body.postalCode) : null,
+      capturedAt: iso(new Date()),
+      capturedBy: me.id,
+      source: body.source === 'gps' ? 'gps' : 'manual',
+    };
+    lead.updatedAt = iso(new Date());
+    addActivity(lead.id, 'customer_location', `Customer permanent location saved (${lead.customerLocation.city})`, me.id);
+    return ok(leadDto(lead), {}, 'Customer location saved (mock)');
   }
   if (parts[2] === 'assign' && method === 'POST') {
     requireRoles(me, ['super_admin', 'marketing_manager', 'team_leader']);
@@ -690,8 +845,8 @@ const assign = (me: User, lead: LeadRecord, body: Record<string, unknown>) => {
   if (CLOSED.includes(lead.status)) fail(409, 'CONFLICT', 'Closed leads cannot be reassigned.');
   const agentId = (body.assignedAgentId as string | null | undefined) ?? null;
   const agent = userById(agentId);
-  if (agentId && (!agent || agent.role !== 'field_agent' || !agent.isActive)) fail(400, 'VALIDATION_ERROR', 'Choose an active field agent.', [{ path: 'assignedAgentId', message: 'Choose an active field agent' }]);
-  if (me.role === 'team_leader' && agent && agent.teamId !== me.teamId) fail(403, 'PERMISSION_DENIED', 'You can only assign agents in your team.');
+  if (agentId && (!agent || agent.role !== 'field_agent' || !agent.isActive)) fail(400, 'VALIDATION_ERROR', 'Choose an active Pilot.', [{ path: 'assignedAgentId', message: 'Choose an active Pilot' }]);
+  if (me.role === 'team_leader' && agent && agent.teamId !== me.teamId) fail(403, 'PERMISSION_DENIED', 'You can only assign Pilots in your team.');
   lead.assignedAgentId = agentId;
   lead.teamId = (body.teamId as string | undefined) ?? agent?.teamId ?? lead.teamId;
   if (agentId && lead.status === 'new') lead.status = 'assigned';
@@ -777,7 +932,11 @@ const handleFollowUps = (me: User, method: string, parts: string[], p: Params, b
 const SETTINGS: PublicSettings = {
   organization: { name: 'JBCONX (mock)' },
   attendance: { timezone: TZ },
-  operational: { agentsCanCreateLeads: true, requireCheckInForVisits: true, leadSources: ['Referral', 'Field Visit', 'Cold Call', 'Website', 'Exhibition', 'Walk-in'] },
+  operational: {
+    agentsCanCreateLeads: true,
+    requireCheckInForVisits: true,
+    leadSources: ['Facebook', 'Instagram', 'Google Ads', 'Website', 'WhatsApp', 'Referral', 'Direct Enquiry', 'Other', 'Field Visit', 'Cold Call'],
+  },
 };
 
 const scopedAttendance = (me: User) => load().attendance.filter((a) => agentInScope(me, a.userId, a.teamId));
@@ -831,9 +990,9 @@ const handleAttendance = (me: User, method: string, parts: string[], p: Params, 
     requireRoles(me, MGMT);
     required(body, [['agentId', 'Choose an agent'], ['date', 'Choose a date'], ['status', 'Choose a status']]);
     const agent = userById(String(body.agentId));
-    if (!agent) fail(404, 'NOT_FOUND', 'Agent not found.');
+    if (!agent) fail(404, 'NOT_FOUND', 'Pilot not found.');
     const existing = d.attendance.find((a) => a.userId === agent!.id && a.date === body.date);
-    if (existing?.checkIn) fail(409, 'CONFLICT', 'This agent already checked in that day. Correct the record instead.');
+    if (existing?.checkIn) fail(409, 'CONFLICT', 'This Pilot already checked in that day. Correct the record instead.');
     const r: AttendanceRecord = existing ?? { id: nextId(d, 'att'), userId: agent!.id, teamId: agent!.teamId, date: String(body.date), status: 'present', checkIn: null, checkOut: null, workingMinutes: 0, isOpen: false, remarks: null, source: 'admin', createdAt: iso(new Date()), updatedAt: iso(new Date()) };
     r.status = body.status as AttendanceStatusValue; r.remarks = (body.remarks as string) || null; r.source = 'admin'; r.updatedAt = iso(new Date());
     if (!existing) d.attendance.push(r);
@@ -1048,8 +1207,165 @@ const report = (me: User, name: string, p: Params) => {
       });
       return ok({ range, byStatus, byPriority, bySource: [...src.entries()].map(([source, v]) => ({ source, ...v, conversionRate: rate(v.converted, v.total) })).sort((a, b) => b.total - a.total) });
     }
+    case 'campaign-performance': {
+      const rows = d.campaigns.map((c) => {
+        const cl = leads.filter((l) => l.campaignId === c.id);
+        const contacted = cl.filter((l) => ['contacted', 'interested', 'meeting_scheduled', 'converted'].includes(l.status)).length;
+        const interested = cl.filter((l) => ['interested', 'meeting_scheduled', 'converted'].includes(l.status)).length;
+        const converted = cl.filter((l) => l.status === 'converted').length;
+        const lost = cl.filter((l) => l.status === 'lost').length;
+        return {
+          campaignId: c.id, campaignCode: c.campaignCode, name: c.name, platform: c.platform, status: c.status,
+          totalEnquiries: cl.length, contacted, interested, converted, lost, conversionRate: rate(converted, cl.length),
+        };
+      });
+      return ok({ range, campaigns: rows, byPlatform: [] });
+    }
   }
   return fail(404, 'NOT_FOUND', 'Report not found.');
+};
+
+const campaignDto = (c: CampaignRecord): CampaignDto => {
+  const leads = load().leads.filter((l) => l.campaignId === c.id);
+  const contacted = leads.filter((l) => ['contacted', 'interested', 'meeting_scheduled', 'converted'].includes(l.status)).length;
+  const interested = leads.filter((l) => ['interested', 'meeting_scheduled', 'converted'].includes(l.status)).length;
+  const converted = leads.filter((l) => l.status === 'converted').length;
+  const lost = leads.filter((l) => l.status === 'lost').length;
+  return {
+    ...c,
+    defaultTeam: teamRef(c.defaultTeamId),
+    defaultAgent: ref(userById(c.defaultAgentId)),
+    metrics: { totalLeads: leads.length, contactedLeads: contacted, interestedLeads: interested, convertedLeads: converted, lostLeads: lost, conversionRate: rate(converted, leads.length) },
+  };
+};
+
+const handleCampaigns = (me: User, method: string, parts: string[], p: Params, body: Record<string, unknown>) => {
+  const d = load();
+  if (parts.length === 1 && method === 'GET') {
+    let list = [...d.campaigns];
+    if (p.platform) list = list.filter((c) => c.platform === p.platform);
+    if (p.status) list = list.filter((c) => c.status === p.status);
+    list = list.filter((c) => textMatch(p.search, c.name, c.campaignCode));
+    const pg = paginate(list.map(campaignDto), p);
+    return ok(pg.data, pg.meta);
+  }
+  requireRoles(me, MGMT);
+  if (parts.length === 1 && method === 'POST') {
+    required(body, [['name', 'Enter campaign name']]);
+    const now = iso(new Date());
+    const c: CampaignRecord = {
+      id: nextId(d, 'camp'), campaignCode: `CMP-${String(d.campaigns.length + 1).padStart(4, '0')}`,
+      name: String(body.name).trim(), platform: (body.platform as SocialPlatformValue) ?? 'facebook',
+      externalCampaignId: (body.externalCampaignId as string) || null, status: (body.status as CampaignStatusValue) ?? 'active',
+      budget: body.budget != null ? Number(body.budget) : null, startDate: (body.startDate as string) || null,
+      endDate: (body.endDate as string) || null, description: (body.description as string) || null,
+      defaultTeamId: (body.defaultTeamId as string) || null, defaultAgentId: (body.defaultAgentId as string) || null,
+      isActive: true, createdAt: now, updatedAt: now,
+    };
+    d.campaigns.unshift(c);
+    return ok(campaignDto(c), {}, 'Campaign created (mock)');
+  }
+  const c = d.campaigns.find((x) => x.id === parts[1]);
+  if (!c) fail(404, 'NOT_FOUND', 'Campaign not found.');
+  if (parts.length === 2 && method === 'PATCH') {
+    Object.assign(c!, body, { updatedAt: iso(new Date()) });
+    return ok(campaignDto(c!), {}, 'Campaign updated (mock)');
+  }
+  if (parts.length === 2 && method === 'DELETE') {
+    d.campaigns = d.campaigns.filter((x) => x.id !== parts[1]);
+    return ok(null, {}, 'Campaign deleted (mock)');
+  }
+  return fail(404, 'NOT_FOUND', 'Route not found.');
+};
+
+const handleIntegrations = (me: User, method: string, parts: string[], p: Params, body: Record<string, unknown>) => {
+  requireRoles(me, MGMT);
+  const d = load();
+  if (parts[1] === 'meta' && parts.length === 2 && method === 'GET') return ok(d.metaIntegration);
+  if (parts[1] === 'meta' && parts.length === 2 && method === 'PUT') {
+    d.metaIntegration = {
+      ...d.metaIntegration,
+      enabled: Boolean(body.enabled ?? d.metaIntegration.enabled),
+      appId: String(body.appId ?? d.metaIntegration.appId),
+      hasAppSecret: Boolean(body.appSecret) || d.metaIntegration.hasAppSecret,
+      hasVerifyToken: Boolean(body.webhookVerifyToken) || d.metaIntegration.hasVerifyToken,
+      hasPageAccessToken: Boolean(body.pageAccessToken) || d.metaIntegration.hasPageAccessToken,
+      pageId: String(body.pageId ?? d.metaIntegration.pageId),
+      pageName: String(body.pageName ?? d.metaIntegration.pageName),
+      updatedAt: iso(new Date()),
+    };
+    return ok(d.metaIntegration, {}, 'Integration saved (mock)');
+  }
+  if (parts[1] === 'meta' && parts[2] === 'test' && method === 'POST') {
+    d.metaIntegration.connectionStatus = d.metaIntegration.hasPageAccessToken ? 'connected' : 'disconnected';
+    return ok(d.metaIntegration);
+  }
+  if (parts[1] === 'meta' && parts[2] === 'sync' && method === 'POST') {
+    d.metaIntegration.lastSyncedAt = iso(new Date());
+    return ok({ formIds: d.metaIntegration.formIds, fetched: 0, created: 0, duplicates: 0, failed: 0, config: d.metaIntegration });
+  }
+  if (parts[1] === 'meta' && parts[2] === 'logs' && method === 'GET') {
+    const pg = paginate(d.webhookLogs, p);
+    return ok(pg.data, pg.meta);
+  }
+  return fail(404, 'NOT_FOUND', 'Route not found.');
+};
+
+const sessionDto = (s: TrackingSessionRecord): TrackingSessionDto => ({
+  ...s, agent: ref(userById(s.agentId)), team: teamRef(s.teamId), requestedBy: ref(userById(s.requestedById)),
+});
+
+const handleTracking = (me: User, method: string, parts: string[], p: Params, body: Record<string, unknown>) => {
+  const d = load();
+  if (parts[1] === 'sessions' && parts[2] === 'mine' && method === 'GET') {
+    return ok(d.trackingSessions.filter((s) => s.agentId === me.id && (s.status === 'pending' || s.status === 'active')).map(sessionDto));
+  }
+  if (parts[1] === 'sessions' && parts.length === 2 && method === 'GET') {
+    let list = d.trackingSessions.filter((s) => isMgmt(me) || s.teamId === me.teamId);
+    if (p.status) list = list.filter((s) => s.status === p.status);
+    if (p.agentId) list = list.filter((s) => s.agentId === p.agentId);
+    if (p.teamId) list = list.filter((s) => s.teamId === p.teamId);
+    const pg = paginate(list.map(sessionDto), p);
+    return ok(pg.data, pg.meta);
+  }
+  if (parts[1] === 'sessions' && parts.length === 2 && method === 'POST') {
+    requireRoles(me, ['super_admin', 'marketing_manager', 'team_leader']);
+    const agent = userById(String(body.agentId ?? ''));
+    if (!agent) fail(404, 'NOT_FOUND', 'Pilot not found.');
+    const now = new Date();
+    const rec: TrackingSessionRecord = {
+      id: nextId(d, 'trk'), agentId: agent!.id, teamId: agent!.teamId, requestedById: me.id,
+      reason: String(body.reason ?? 'Route verification'), status: 'pending', startsAt: iso(now),
+      endsAt: iso(new Date(now.getTime() + Number(body.durationMinutes ?? 60) * 60000)),
+      intervalSeconds: Number(body.intervalSeconds ?? 30), acceptedAt: null, endedAt: null, createdAt: iso(now),
+    };
+    d.trackingSessions.unshift(rec);
+    d.trackingEvents[rec.id] = [];
+    return ok(sessionDto(rec), {}, 'Tracking request sent (mock)');
+  }
+  if (parts[1] === 'live' && method === 'GET') {
+    const active = d.trackingSessions.filter((s) => s.status === 'active' && (isMgmt(me) || s.teamId === me.teamId));
+    return ok(active.map((s) => {
+      const evs = d.trackingEvents[s.id] ?? [];
+      return { session: sessionDto(s), isStale: false, lastLocation: evs[evs.length - 1] ?? null };
+    }));
+  }
+  if (parts[1] === 'events' && method === 'POST') {
+    const sid = String(body.sessionId ?? '');
+    const evs = ((body.events as LocationTrailPointDto[]) ?? []);
+    d.trackingEvents[sid] = [...(d.trackingEvents[sid] ?? []), ...evs];
+    return ok({ accepted: evs.length, rejected: 0 });
+  }
+  const s = d.trackingSessions.find((x) => x.id === parts[2]);
+  if (!s) fail(404, 'NOT_FOUND', 'Tracking session not found.');
+  if (parts[3] === 'accept' && method === 'POST') { s!.status = 'active'; s!.acceptedAt = iso(new Date()); return ok(sessionDto(s!)); }
+  if (parts[3] === 'decline' && method === 'POST') { s!.status = 'declined'; s!.endedAt = iso(new Date()); return ok(sessionDto(s!)); }
+  if (parts[3] === 'end' && method === 'POST') { s!.status = 'ended'; s!.endedAt = iso(new Date()); return ok(sessionDto(s!)); }
+  if (parts[3] === 'events' && method === 'GET') {
+    const pg = paginate(d.trackingEvents[s!.id] ?? [], p);
+    return ok(pg.data, pg.meta);
+  }
+  return fail(404, 'NOT_FOUND', 'Route not found.');
 };
 
 /* ───────────────────────── router ───────────────────────── */
@@ -1082,6 +1398,9 @@ const route = (args: string | FetchArgs, token: string | null) => {
       break;
     case 'users': return handleUsers(me, method, parts, params, json);
     case 'teams': return handleTeams(me, method, parts, params, json);
+    case 'campaigns': return handleCampaigns(me, method, parts, params, json);
+    case 'integrations': return handleIntegrations(me, method, parts, params, json);
+    case 'tracking': return handleTracking(me, method, parts, params, json);
     case 'leads': return handleLeads(me, method, parts, params, json);
     case 'followups': return handleFollowUps(me, method, parts, params, json);
     case 'settings': return ok(SETTINGS);
