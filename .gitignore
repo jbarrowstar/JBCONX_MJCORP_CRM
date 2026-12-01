@@ -19,10 +19,15 @@ lerna-debug.log*
 .env.development
 .env.production
 *.env
+# Local overrides (Vite loads these too, e.g. .env.local, .env.development.local, .env.mock.local) usually hold
+# machine-specific values or secrets and must never be committed. .env.example stays tracked.
+.env.local
+.env.*.local
 
 # Test / tooling output
 coverage/
 *.tsbuildinfo
+.vite/
 
 # Editor & OS files
 .vscode/
@@ -34,7 +39,3 @@ coverage/
 *.sw?
 .DS_Store
 Thumbs.db
-
-# Capacitor android build
-android/
-

@@ -15,8 +15,8 @@ From the project folder (`JBCONX_MJCORP_CRM`):
 npm install
 ```
 
-> The project is now a **single application** (no `admin-web` / `agent-mobile` workspaces). If you have an older
-> checkout, delete the old `node_modules` folders and run `npm install` again.
+> The project is a **single web application** (no `admin-web` / `agent-mobile` workspaces, no native/Capacitor app).
+> If you have an older checkout, run `npm install` again so removed packages are pruned from `node_modules`.
 
 ---
 
@@ -65,7 +65,13 @@ The layout adapts automatically:
 * **Tablets:** icon-rail navigation for management (menu button opens the full menu), full sidebar for Pilots.
 * **Desktops:** full, collapsible sidebar and data tables.
 
-GPS features (attendance, visits, live tracking) need `https://` or `http://localhost` and the user's location permission.
+Everything runs in the browser; nothing has to be installed on phones.
+
+* **GPS** (attendance, visits, customer location, live tracking) uses the browser's location API. It needs
+  `https://` (or `http://localhost` in development) and the user's permission. Live tracking only sends locations
+  while the CRM page is open.
+* **Photos**: on phones, **Take photo** opens the camera and **Choose photos** opens the gallery.
+
 To test on a phone on your network, use an HTTPS URL (deployment or tunnel).
 
 ---

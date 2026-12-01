@@ -1,4 +1,4 @@
-import { appTokenStorage } from '../auth/tokenStorage';
+import { webTokenStorage } from '@shared/auth/tokenStorage';
 import { signedOut } from './slices/authSlice';
 import { baseApi } from './services/baseApi';
 import { authApi } from './services/authApi';
@@ -14,7 +14,7 @@ export const signOut = async (dispatch: AppDispatch): Promise<void> => {
   } catch {
     /* token may already be invalid or the server unreachable */
   }
-  await appTokenStorage.clear();
+  await webTokenStorage.clear();
   dispatch(signedOut());
   dispatch(baseApi.util.resetApiState());
 };

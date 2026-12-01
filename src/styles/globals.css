@@ -15,7 +15,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Faster, double-tap-zoom-free taps on touch screens (phones, tablets, the Android app). */
+/* Faster, double-tap-zoom-free taps on touch screens (phones and tablets). */
 a,
 button,
 [role='button'],

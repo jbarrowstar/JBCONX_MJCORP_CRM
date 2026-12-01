@@ -10,6 +10,5 @@ export const validatePhotos = (files: File[], existing = 0): string | null => {
   }
   return null;
 };
-// Native camera capture (Capacitor Camera) is added in Phase 7. Until then photos come from the device's
-// camera/gallery through a standard file input (`accept="image/*" capture="environment"`), which works in
-// the browser and in the Android WebView.
+// Photos come from the browser: the camera (file input with `capture="environment"` on mobile browsers) or the
+// gallery / file chooser. See src/features/agent/visits/PhotoPicker.tsx.

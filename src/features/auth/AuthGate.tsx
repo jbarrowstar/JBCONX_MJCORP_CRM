@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { restoreSession } from '@shared/auth/restoreSession';
 import { isKnownRole } from '@shared/auth/roles';
-import { appTokenStorage } from '../../auth/tokenStorage';
+import { webTokenStorage } from '@shared/auth/tokenStorage';
 import { useAppDispatch, useAppSelector } from '../../redux/hooks';
 import { authApi } from '../../redux/services/authApi';
 import { logout, setCredentials, tokenLoaded } from '../../redux/slices/authSlice';
@@ -21,7 +21,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
     if (started.current) return; // React StrictMode runs effects twice in development
     started.current = true;
     void restoreSession({
-      storage: appTokenStorage,
+      storage: webTokenStorage,
       onToken: (token) => dispatch(tokenLoaded(token)),
       fetchMe: () => dispatch(authApi.endpoints.getMe.initiate(undefined, { forceRefetch: true })).unwrap(),
       onAuthenticated: (user, token) => {
@@ -29,7 +29,7 @@ export const AuthGate: React.FC<{ children: React.ReactNode }> = ({ children }) 
           dispatch(setCredentials({ user, token }));
         } else {
           // A token for a role this frontend does not know must never open the app.
-          void appTokenStorage.clear();
+          void webTokenStorage.clear();
           dispatch(logout());
         }
       },

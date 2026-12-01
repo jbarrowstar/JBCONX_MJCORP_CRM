@@ -1,7 +1,7 @@
 import { createApi } from '@reduxjs/toolkit/query/react';
 import { createBaseQuery, resolveApiBaseUrl } from '@shared/api/createBaseQuery';
 import { MOCK_API_ENABLED } from '@shared/mock/mockMode';
-import { appTokenStorage } from '../../auth/tokenStorage';
+import { webTokenStorage } from '@shared/auth/tokenStorage';
 import { logout } from '../slices/authSlice';
 
 export const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL, import.meta.env.DEV);
@@ -19,7 +19,7 @@ export const baseApi = createApi({
       : undefined,
     // The server rejected our token (expired, revoked, user deactivated): drop the session everywhere.
     onUnauthorized: (api) => {
-      void appTokenStorage.clear();
+      void webTokenStorage.clear();
       api.dispatch(logout());
       api.dispatch({ type: 'baseApi/resetApiState' });
     },

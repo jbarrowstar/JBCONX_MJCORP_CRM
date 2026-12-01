@@ -2,8 +2,10 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-// Smoke tests of the unified application shell. They run against the DEVELOPMENT-ONLY mock API (.env.mock),
-// so they need no backend: sign-in for every role, role-aware routing/navigation, legacy URLs and sign-out.
+// Smoke tests of the unified application. They run against the DEVELOPMENT-ONLY mock API, so they need no backend:
+// sign-in for every role, role-aware routing/navigation, legacy URLs, sign-out, overlays and dialogs.
+process.env.VITE_ENABLE_MOCK_AUTH ??= 'true';
+
 export default defineConfig({
   mode: 'mock',
   plugins: [react()],

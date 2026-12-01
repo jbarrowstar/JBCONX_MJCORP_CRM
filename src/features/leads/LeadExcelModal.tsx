@@ -5,7 +5,7 @@ import {
   type LeadStatusValue, type SocialPlatformValue,
 } from '@shared/api/crm';
 import { errorMessage } from '@shared/api/errors';
-import { appTokenStorage } from '../../auth/tokenStorage';
+import { webTokenStorage } from '@shared/auth/tokenStorage';
 import { Modal } from '../../components/common/Modal';
 import { InlineError } from '../../components/common/States';
 import { useAppDispatch } from '../../redux/hooks';
@@ -87,7 +87,7 @@ export const LeadExcelModal: React.FC<LeadExcelModalProps> = ({ initialFilters =
     setExportErr(null);
     setExporting(true);
     try {
-      const token = await appTokenStorage.get();
+      const token = await webTokenStorage.get();
       await downloadLeadsExcel(
         {
           ...initialFilters,

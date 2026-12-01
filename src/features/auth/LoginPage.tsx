@@ -6,7 +6,7 @@ import { Eye, EyeOff, Lock, Mail, ArrowRight, ShieldCheck, Users, MapPinned, Bar
 import { JBConXLogo } from '@shared/components/JBConXLogo';
 import { fieldErrors, normalizeError } from '@shared/api/errors';
 import { isFieldAgentRole, isKnownRole } from '@shared/auth/roles';
-import { appTokenStorage, isNativeApp } from '../../auth/tokenStorage';
+import { webTokenStorage } from '@shared/auth/tokenStorage';
 import { useAppDispatch } from '../../redux/hooks';
 import { API_BASE_URL } from '../../redux/services/baseApi';
 import { useLoginMutation } from '../../redux/services/authApi';
@@ -52,9 +52,10 @@ export const LoginPage: React.FC = () => {
         return;
       }
 
-      // Pilots keep their session on the device (as the former Pilot app always did); the native app always persists.
-      const remember = !!data.rememberMe || isFieldAgentRole(result.user.role) || isNativeApp();
-      await appTokenStorage.set(result.token, remember);
+      // Pilots keep their session on their phone's browser (as the former Pilot app always did); everyone else is
+      // signed in for this tab only unless they tick "Keep me signed in".
+      const remember = !!data.rememberMe || isFieldAgentRole(result.user.role);
+      await webTokenStorage.set(result.token, remember);
       // The role-aware routes send the user to their workspace (management dashboard or Pilot dashboard).
       dispatch(setCredentials({ user: result.user, token: result.token }));
     } catch (err) {

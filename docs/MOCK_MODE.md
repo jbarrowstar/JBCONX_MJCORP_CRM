@@ -22,7 +22,7 @@ npm run dev:mock                   # the single CRM app in mock mode -> http://l
 Every role signs in on the same page (http://localhost:3000/login). Management roles land on
 `/admin/dashboard`, Pilots (field agents) on `/agent/dashboard`.
 
-`dev:mock` runs Vite with `--mode mock`, which loads `.env.mock` (`VITE_ENABLE_MOCK_AUTH=true`).
+`dev:mock` runs Vite with `--mode mock`; `vite.config.ts` then sets `VITE_ENABLE_MOCK_AUTH=true` (no env file needed).
 
 ## 2. Mock credentials
 
@@ -113,7 +113,7 @@ When Pravin's backend is running (see `RUN_INSTRUCTIONS.md`), sign in with real 
 
 - If you had signed in with a mock account, the stored mock token is rejected by the real backend and
   you are sent to the login page. That is expected.
-- To remove mock mode completely, delete `shared/mock/`, the two `.env.mock` files and the `dev:*mock`
+- To remove mock mode completely, delete `shared/mock/`, the mock branch in `vite.config.ts` and the `dev:mock` / `test:smoke`
   scripts, then remove the few lines guarded by `MOCK_API_ENABLED` (listed below).
 
 ## 7. Safety: why this cannot reach production
@@ -138,6 +138,6 @@ When Pravin's backend is running (see `RUN_INSTRUCTIONS.md`), sign in with real 
 | `src/App.tsx` | Show the banner in mock mode |
 | `src/features/auth/LoginPage.tsx` | Show test accounts (all four roles); skip the server logout call in mock mode |
 | `shared/components/AuthedImage.tsx` | Show photos uploaded in mock mode |
-| `.env.mock` | `VITE_ENABLE_MOCK_AUTH=true` for `--mode mock` |
+| `vite.config.ts` | sets `VITE_ENABLE_MOCK_AUTH=true` for `--mode mock` |
 | `src/vite-env.d.ts`, `package.json` | Env typing and the `dev:mock` / `test:smoke` scripts |
 | `tests/smoke/*`, `vitest.smoke.config.ts` | Smoke tests of the unified app that run against the mock API (`npm run test:smoke`) |

@@ -4,9 +4,11 @@ One responsive, role-aware CRM frontend for every JBConX user:
 
 - **Management workspace** (`/admin/*`) for Super Admins, Marketing Managers and Team Leaders: dashboards, leads,
   pipeline, campaigns, follow-ups, customer visits, staff, teams, Pilot tracking, attendance, reports and administration.
-- **Pilot workspace** (`/agent/*`) for Field Agents: a mobile-first field app with GPS attendance, my leads and
-  follow-ups, customer visits with photos, profile and consent-based live tracking. The same app can be packaged
-  for Android with Capacitor.
+- **Pilot workspace** (`/agent/*`) for Field Agents: mobile-first screens with GPS attendance, my leads and
+  follow-ups, customer visits with photos, profile and consent-based live tracking.
+
+It is a **web application** (no native app): one build, served over HTTPS, used in desktop, tablet and mobile
+browsers. GPS and camera use the browser's own APIs (see `docs/FRONTEND_ARCHITECTURE.md` §6).
 
 Everyone signs in on the same page; the role decides the workspace. Desktop, tablet and phone layouts adapt
 automatically (sidebar, icon rail, drawer and bottom navigation).
@@ -37,7 +39,7 @@ npm test               # integration suites (need a test backend)
 ```
 
 ## Documentation
-- [`docs/FRONTEND_ARCHITECTURE.md`](docs/FRONTEND_ARCHITECTURE.md): structure, roles, routing, responsive shell, Capacitor
+- [`docs/FRONTEND_ARCHITECTURE.md`](docs/FRONTEND_ARCHITECTURE.md): structure, roles, routing, responsive shell, browser device features
 - [`docs/BACKEND_INTEGRATION.md`](docs/BACKEND_INTEGRATION.md): what the frontend expects from the backend (current)
 - [`docs/MOCK_MODE.md`](docs/MOCK_MODE.md): development-only mock mode
 - [`RUN_INSTRUCTIONS.md`](RUN_INSTRUCTIONS.md): setup and sign-in

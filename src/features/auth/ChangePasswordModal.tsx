@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { fieldErrors, normalizeError } from '@shared/api/errors';
-import { appTokenStorage } from '../../auth/tokenStorage';
+import { webTokenStorage } from '@shared/auth/tokenStorage';
 import { Modal } from '../../components/common/Modal';
 import { InlineError } from '../../components/common/States';
 import { useAppDispatch } from '../../redux/hooks';
@@ -39,7 +39,7 @@ export const ChangePasswordModal: React.FC<{ onClose: () => void }> = ({ onClose
       const { token: fresh } = await change({ currentPassword: v.currentPassword, newPassword: v.newPassword }).unwrap();
       // Changing the password signs out every other session; keep this one alive with the fresh token.
       const remembered = !!window.localStorage.getItem('jbconx.crm.token');
-      await appTokenStorage.set(fresh, remembered);
+      await webTokenStorage.set(fresh, remembered);
       dispatch(tokenRotated(fresh));
       dispatch(pushToast('success', 'Password changed. Other devices were signed out.'));
       onClose();

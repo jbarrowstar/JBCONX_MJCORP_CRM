@@ -10,7 +10,9 @@ signed-in role decides the workspace:
 | Management | Super Admin, Marketing Manager, Team Leader | `/admin/*` | Enterprise CRM: dashboards, leads, pipeline, campaigns, staff, teams, tracking, attendance, visits, reports, administration |
 | Pilot | Field Agent ("Pilot") | `/agent/*` | Mobile-first field app: home, my leads & follow-ups, GPS attendance, customer visits with photos, profile, consent-based live tracking |
 
-The same build runs in desktop and mobile browsers, as an installable PWA, and inside the Capacitor Android shell.
+It is a **web application**: the same build is served over HTTPS and used in desktop, tablet and mobile browsers.
+There is no native app (no Capacitor/Android project); "mobile" means the responsive layout in mobile browsers.
+Browsers that support it may optionally offer "Add to Home Screen" (PWA manifest + service worker), which is never required.
 Until Dec 2026 the two workspaces were separate apps (`admin-web`, `agent-mobile`) with their own entry points,
 stores, routers, login pages and dev servers; they were consolidated without changing features or the backend contract.
 
@@ -19,7 +21,7 @@ stores, routers, login pages and dev servers; they were consolidated without cha
 ```
 JBCONX_MJCORP_CRM/
 ├── index.html                 # the single entry document (PWA meta, viewport-fit=cover for phones)
-├── package.json               # one package: scripts + all dependencies (incl. Capacitor)
+├── package.json               # one package: scripts + all dependencies (web only)
 ├── vite.config.ts             # one dev server (port 3000) and one production build (dist/)
 ├── vitest.config.ts           # integration suites (need a test backend)
 ├── vitest.smoke.config.ts     # smoke suites (mock API, no backend)
@@ -28,8 +30,7 @@ JBCONX_MJCORP_CRM/
 ├── src/
 │   ├── main.tsx / App.tsx     # single entry point: Provider → Router → AuthGate → AppRoutes
 │   ├── routes/index.tsx       # the one route table: /login, /admin/*, /agent/*, legacy redirects (code-split pages)
-│   ├── auth/tokenStorage.ts   # one token store: Capacitor Preferences on native, web storage in browsers
-│   ├── device/                # platform code: geolocation (Capacitor / browser), photo validation
+│   ├── device/                # browser APIs: geolocation (navigator.geolocation), photo validation
 │   ├── redux/                 # one store (auth, ui, notification, toast) + one RTK Query API
 │   │   └── services/          # authApi, crmApi, staffApi, teamApi, fieldApi, dashboardApi
 │   ├── components/
@@ -62,7 +63,8 @@ JBCONX_MJCORP_CRM/
 
 - **One login page** (`src/features/auth/LoginPage.tsx`) calls `POST /auth/login` for every role. Unknown roles are
   refused (token revoked). Management sessions are tab-only unless "Keep me signed in" is ticked; Pilot sessions are
-  always kept on the device (as the former Pilot app did); the native app always persists via Capacitor Preferences.
+  always kept in their phone's browser (localStorage), as the former Pilot app did. Token storage:
+  `shared/auth/tokenStorage.ts` (sessionStorage / localStorage, key `jbconx.crm.token`).
 - **One AuthGate** restores a stored token with `GET /auth/me` on start-up.
 - **Role helpers** live in `shared/auth/roles.ts`: `MANAGEMENT_ROLES`, `isFieldAgentRole`, `homePathFor(role)`
   (`/admin/dashboard` or `/agent/dashboard`), `pathAllowedFor(role, path)`, plus the existing hierarchy helpers.
@@ -92,13 +94,13 @@ JBCONX_MJCORP_CRM/
   `transform`/`backdrop-filter` such as the blurred header can clip them), lock background scrolling, move focus in and
   back to the opener, and close the top-most overlay on Escape. Their height is capped to the visible viewport
   (`.overlay-panel`, using `dvh` and safe-area insets; `interactive-widget=resizes-content` makes it shrink with the
-  Android keyboard). Dialog buttons live in a `.modal-actions` row that stays pinned at the bottom while fields scroll.
+  on-screen keyboard in Chromium browsers). Dialog buttons live in a `.modal-actions` row that stays pinned at the bottom while fields scroll.
   Phones get bottom sheets, larger screens centred cards. Form fields use 16px text on touch screens to stop iOS zoom.
 - Filter bars on phones use `.filter-grid` (two controls per row, `filter-full` for search / date ranges).
 - The Kanban pipeline scrolls horizontally with snap points on phones.
 - Pages are code-split per screen, so a Pilot's phone never downloads management screens.
 - The PWA install card and the dev-only MOCK MODE pill sit above the bottom bar on phones and in the corner on larger
-  screens; the install card is never shown inside the native app or an installed PWA, and can be dismissed.
+  screens; it only appears when the browser offers installation, never once installed, and can be dismissed.
 
 ## 5. State and data
 
@@ -108,18 +110,17 @@ JBCONX_MJCORP_CRM/
   unchanged.
 - Server data is never copied into normal slices.
 
-## 6. Native capabilities (Capacitor)
+## 6. Device features in the browser
 
-- Dependencies kept: `@capacitor/core`, `@capacitor/android`, `@capacitor/geolocation`, `@capacitor/preferences`,
-  `@capacitor/camera`, `@capacitor/cli`.
-- `src/device/geolocation.ts`: Capacitor Geolocation on native, browser geolocation otherwise (attendance check-in /
-  out, visit location, live tracking pings). Never invents coordinates.
-- `src/auth/tokenStorage.ts`: Capacitor Preferences on native, web storage otherwise.
-- Visit photos use the device camera/gallery through a standard file input (works in browsers and the Android
-  WebView); `@capacitor/camera` is installed for a future native capture flow.
-- There is no `capacitor.config` / `android/` project in the repository yet. To package the unified app, run
-  `npx cap init` (choose the official app id) and `npx cap add android` with `webDir: dist`, then
-  `npm run build && npx cap sync`.
+The CRM uses standard browser APIs only (Capacitor and its plugins were removed in Dec 2026).
+
+| Feature | Browser API | Requirements and fallbacks |
+| --- | --- | --- |
+| GPS for attendance check-in/out, visits, customer location, live Pilot tracking | `navigator.geolocation` (`src/device/geolocation.ts`) | Secure origin only (`https://`, or `http://localhost` in development) and the user's permission. Each failure has its own message: insecure page, unsupported browser, permission denied, position unavailable, timeout. Coordinates are never invented. If the organisation allows it, attendance can continue without location. |
+| Live tracking pings | `navigator.geolocation` on a timer while the Pilot's page is open | Browsers pause timers in background tabs and when the phone is locked, so pings are only sent while the CRM is open and visible. This is a web limitation. |
+| Visit photos | `<input type="file">`: **Take photo** (`capture="environment"`, opens the camera on mobile browsers) and **Choose photos** (gallery / file chooser, several at once) | JPEG/PNG/WebP, max 5 MB each, max 5 per visit; the server checks again. Desktop browsers show a file chooser for both. |
+| Session | `sessionStorage` / `localStorage` | Storage can be unavailable (private mode / blocked); the app then behaves as signed out after reload. |
+| Install (optional) | Web App Manifest + service worker (`public/manifest.json`, `public/sw.js`, production only) | Only an "Add to Home Screen" shortcut to the same web app; nothing depends on it. |
 
 ## 7. Development workflow
 

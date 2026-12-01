@@ -1,6 +1,6 @@
 # JBConX CRM — Setup Guide
 
-Three parts: **backend** (API + MongoDB), **admin web** and **agent mobile app** (both in the frontend zip).
+Two parts: **backend** (API + MongoDB) and the **CRM web application** (frontend; one responsive web app for every role, used in desktop and mobile browsers).
 Everything below was exercised in a Linux sandbox; Windows commands are given for PowerShell (your usual `E:\Ongoing` setup) but were **not** run on Windows.
 
 ## 0. Prerequisites
@@ -11,7 +11,6 @@ Everything below was exercised in a Linux sandbox; Windows commands are given fo
 | npm | 10+ | ships with Node |
 | MongoDB | 6+ | **Atlas** (free tier works) or local. Atlas/replica set lets you turn on transactions |
 | Git | any | optional |
-| Android Studio | later | only for the native mobile build (Phase 7, not done yet) |
 
 ## 1. Rotate the credentials from the original archive (do this first)
 
@@ -38,7 +37,7 @@ Edit `.env`:
 | `MONGO_TRANSACTIONS` | `true` on Atlas / any replica set; `false` for a plain local `mongod` |
 | `JWT_SECRET` | generate: `node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"` |
 | `JWT_EXPIRES_IN` | `1h` is the default. **Field agents will be signed out hourly**; for now set e.g. `12h` (see decision note in the progress report) |
-| `CORS_ORIGINS` | leave empty in development; in production list exact origins, e.g. `https://crm.example.com,https://localhost,capacitor://localhost` |
+| `CORS_ORIGINS` | leave empty in development; in production list exact origins, e.g. `https://crm.example.com` |
 | `SUPER_ADMIN_NAME/EMAIL/PASSWORD` | your first Super Admin (password 12+ characters) |
 
 Create the first Super Admin, then **delete `SUPER_ADMIN_PASSWORD` from `.env`**:
@@ -138,9 +137,9 @@ Import `postman/JBConX-CRM.postman_collection.json` (backend zip). Set `baseUrl`
 | "Too many failed attempts" at login | 5 wrong passwords lock the account for 15 minutes (`MAX_FAILED_LOGINS`, `LOCKOUT_MINUTES`) |
 | Signed out after an hour | token lifetime, raise `JWT_EXPIRES_IN` (or ask for refresh tokens) |
 | Check-in says "Location permission was denied" | allow location for the site/app in the browser or phone settings and press **Try again**; plain `http://` pages (other than localhost) cannot use location |
-| Mobile app on an Android emulator cannot reach the API | `localhost` means the emulator itself; use `http://10.0.2.2:5000/api/v1` (HTTPS required for real devices) |
+| A phone on your network cannot reach the API or use GPS | `localhost` on the phone means the phone itself; serve the CRM and API over HTTPS (deployment or tunnel) and set `VITE_API_BASE_URL` to the API's HTTPS URL |
 | `npm install` peer-dependency noise | expected: the repo uses `legacy-peer-deps=true` |
 
 ## 8. What is and isn't finished
 
-Working end to end: sign-in/sessions, staff, teams, leads (create, edit, assign, bulk assign, status, notes, timeline), follow-ups, dashboards and reports, attendance and customer visits (GPS + photos in the browser), on both web and mobile where relevant. **Still preview screens (sample data, labelled in the UI):** field tracking, onboarding/documents, settings. The backend for all of them already exists and is tested. **Not done:** native Android build and device permissions, native camera/GPS, offline mode (Phase 7).
+Working end to end: sign-in/sessions, staff, teams, leads (create, edit, assign, bulk assign, status, notes, timeline), follow-ups, dashboards and reports, attendance and customer visits (GPS + photos in the browser), on both web and mobile where relevant. **Still preview screens (sample data, labelled in the UI):** field tracking, onboarding/documents, settings. The backend for all of them already exists and is tested. **Not done:** testing on physical phones' browsers (GPS permission prompts, camera capture), offline mode. The CRM is a web application; there is no native build.

@@ -15,7 +15,7 @@ One frontend application (since Dec 2026; previously two apps, `admin-web` and `
 
 | | Management workspace | Pilot (Field Agent) workspace |
 | --- | --- | --- |
-| Folder | `src/` (single app at the repository root) | same app (`src/features/agent/*`), also packaged with Capacitor for Android |
+| Folder | `src/` (single web app at the repository root) | same app (`src/features/agent/*`), used in mobile browsers |
 | Dev URL | http://localhost:3000 | http://localhost:3000 (same server) |
 | Roles allowed | `super_admin`, `marketing_manager`, `team_leader` | `field_agent` |
 | Routes | `/login`, `/admin/*` | `/login`, `/agent/dashboard`, `/agent/leads`, `/agent/attendance`, `/agent/visits`, `/agent/profile` |
@@ -34,8 +34,8 @@ One frontend application (since Dec 2026; previously two apps, `admin-web` and `
 - Dev default when unset: `http://localhost:5000/api/v1`. A **production build without it fails on purpose**
   (`resolveApiBaseUrl`).
 - Request timeout: 30 s.
-- **CORS:** allow the frontend origins (`http://localhost:3000`; for the Android build
-  `capacitor://localhost` and `http://localhost`), the `Authorization` and `Content-Type` headers, and the methods
+- **CORS:** allow the frontend origins (`http://localhost:3000` in development, the HTTPS origin the CRM is hosted on
+  in production), the `Authorization` and `Content-Type` headers, and the methods
   `GET, POST, PATCH, DELETE`.
 
 ## 3. Wire format the frontend expects
@@ -82,8 +82,8 @@ Error codes the UI reacts to specifically:
 6. Change password (admin): `POST /auth/change-password` `{ currentPassword, newPassword }` → `data: { token }`.
    The frontend switches to the **new** token (other sessions are expected to be revoked).
 
-Token storage: admin uses `sessionStorage` (or `localStorage` with "Keep me signed in"); agent uses
-`localStorage` on the web and Capacitor Preferences in the Android app. Key: `jbconx.crm.token`.
+Token storage (browser only): management users use `sessionStorage` (or `localStorage` with "Keep me signed in");
+Pilots use `localStorage`. Key: `jbconx.crm.token`.
 
 **`User` shape used everywhere** (`shared/types/index.ts`): `id, name, email, phone?, employeeCode?, role,
 teamId, team {id,name} | null, isActive, joiningDate?, targetLeadsMonthly?, lastLoginAt?, createdAt, updatedAt`.
@@ -227,7 +227,7 @@ The dashboard is expected to be **scoped by the caller's role** (whole organisat
 
 `npm run dev:mock` answers all of the endpoints above **in the browser** (`shared/mock/mockBackend.ts`), with sample data, so
 the UI can be tested without the backend. It is enabled only on the Vite dev server **and** with
-`VITE_ENABLE_MOCK_AUTH=true` (`--mode mock` loads `.env.mock`). Production builds remove it entirely; this was verified
+`VITE_ENABLE_MOCK_AUTH=true` (`--mode mock` sets it in `vite.config.ts`). Production builds remove it entirely; this was verified
 by building with the flag set. Normal `npm run dev` / `npm run build` always use the real API. Details: `docs/MOCK_MODE.md`.
 
 The mock mirrors the contract above. If the real backend differs, **the backend wins**: tell the frontend so the

@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "JBConX Marketing CRM - single responsive, role-aware frontend (management workspace + Pilot workspace)",
+  "description": "JBConX Marketing CRM - responsive, role-aware web application (management workspace + Pilot workspace)",
   "scripts": {
     "dev": "vite --port 3000 --host",
     "dev:mock": "vite --port 3000 --host --mode mock",
@@ -15,11 +15,6 @@
     "test:smoke": "vitest run --config vitest.smoke.config.ts --mode mock"
   },
   "dependencies": {
-    "@capacitor/android": "^6.1.2",
-    "@capacitor/camera": "^6.0.2",
-    "@capacitor/core": "^6.1.2",
-    "@capacitor/geolocation": "^6.0.1",
-    "@capacitor/preferences": "^6.0.2",
     "@hookform/resolvers": "^3.9.0",
     "@reduxjs/toolkit": "^2.2.7",
     "@types/leaflet": "^1.9.23",
@@ -37,11 +32,11 @@
     "zod": "^3.23.8"
   },
   "devDependencies": {
-    "@capacitor/cli": "^6.1.2",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.12",
+    "@types/node": "^22.20.7",
     "@types/react": "^18.3.5",
     "@types/react-dom": "^18.3.0",
     "@vitejs/plugin-react": "^4.3.1",

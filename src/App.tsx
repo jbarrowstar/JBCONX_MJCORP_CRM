@@ -18,8 +18,8 @@ const DevMockIndicator: React.FC = () => {
 
 /**
  * The one JBConX CRM application: every role (Super Admin, Marketing Manager, Team Leader, Pilot) signs in here
- * and gets a role-aware, responsive workspace. The same build runs in the browser, as an installable PWA and
- * inside the Capacitor Android shell.
+ * and gets a role-aware, responsive workspace. It is a web application: the same build runs in desktop, tablet and
+ * mobile browsers (no native app; browsers may optionally offer "Add to Home Screen").
  */
 export const App: React.FC = () => {
   return (

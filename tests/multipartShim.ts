@@ -2,7 +2,7 @@
  * TEST ENVIRONMENT ONLY. happy-dom's FormData serializer omits the closing boundary, drops binary bytes and
  * ignores filenames, so file uploads from the simulated DOM would be corrupt. This shim remembers the bytes of
  * every Blob/File at construction time and re-encodes FormData bodies as a correct multipart message.
- * Real browsers and the Android WebView do not need (or use) any of this.
+ * Real browsers do not need (or use) any of this.
  */
 const bytesOf = new WeakMap<object, Uint8Array>();
 const enc = new TextEncoder();

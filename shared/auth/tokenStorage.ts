@@ -1,9 +1,9 @@
 /**
  * Where the JWT lives between page loads.
- * - Web: sessionStorage by default, localStorage when the user ticks "remember this device".
- * - Mobile (Capacitor): an adapter over @capacitor/preferences lives in src/auth/tokenStorage.ts.
+ * The CRM is a web application: sessionStorage by default (tab only), localStorage when the user ticks
+ * "Keep me signed in" (Pilots are always kept signed in on their phone's browser).
  * NOTE: neither is encrypted storage. Anything readable by script on the page (XSS) can read the token,
- * so keep third-party scripts out of the apps and keep the CSP tight.
+ * so keep third-party scripts out of the app and keep the CSP tight.
  */
 export interface TokenStorage {
   get(): Promise<string | null>;

@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
-import { isNativeApp } from '../../auth/tokenStorage';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -18,8 +17,9 @@ const wasDismissed = (): boolean => {
 };
 
 /**
- * "Install JBConX CRM" card, shown only when the browser offers installation (beforeinstallprompt).
- * - Never shown inside the native (Capacitor) app or an already-installed PWA.
+ * Optional "Install JBConX CRM" card for the web app (Progressive Web App "Add to Home Screen").
+ * The CRM is a web application and never requires installation; this only appears when the browser itself offers
+ * installation (beforeinstallprompt, Chromium browsers), and never once the app is already installed.
  * - Phones: sits just above the bottom navigation bar; larger screens: a small card in the bottom-right corner,
  *   above the development-only mock-mode pill, so it never covers page actions or navigation.
  * - Dismissing hides it for the rest of the browser session.
@@ -30,7 +30,7 @@ export const PWAInstallPrompt: React.FC = () => {
 
   useEffect(() => {
     const standalone = typeof window.matchMedia === 'function' && window.matchMedia('(display-mode: standalone)').matches;
-    if (isNativeApp() || standalone || wasDismissed()) return;
+    if (standalone || wasDismissed()) return;
     const handler = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);

@@ -5,9 +5,10 @@
 > `npm test` from the repository root. The figures below are from the last run against a test backend (21 Nov 2026)
 > and refer to the old folder names. The auth suites were updated for the unified sign-in (a Pilot signing in on the
 > shared page now gets the Pilot workspace instead of an error, and vice versa). New: `npm run test:smoke` runs
-> backend-free smoke tests against the mock API (`tests/smoke/`, 21 tests): unified sign-in, role routing and
-> navigation, legacy URLs, sign-out, overlay behaviour (portal, focus, scroll lock, Escape order, pinned actions) and
-> the Change password dialog.
+> backend-free smoke tests against the mock API (`tests/smoke/`, 29 tests): unified sign-in, role routing and
+> navigation, legacy URLs, sign-out, overlay behaviour (portal, focus, scroll lock, Escape order, pinned actions),
+> the Change password dialog, and the web-only device layer (no Capacitor dependencies, browser geolocation
+> outcomes incl. insecure pages, camera/gallery photo inputs).
 
 All figures below were **executed**, not assumed. Date of run: 21 Nov 2026.
 
@@ -76,9 +77,8 @@ The tests **create users and teams** in whichever backend they point at (unique 
 ## Not tested — do not assume these work
 
 - Any real browser (tests run in happy-dom), visual layout/responsiveness, accessibility audits.
-- The Capacitor native branch (`@capacitor/preferences`), Android build, camera, GPS. Phase 7.
 - Charts are checked only for presence (happy-dom does not lay out SVG); their data comes from the same responses the tables use.
-- Real device GPS and camera. Tests use a deterministic fake `navigator.geolocation` and a file input; the Capacitor native paths (`@capacitor/geolocation`, `@capacitor/camera`) are written but never exercised (Phase 7).
+- Real device GPS and camera in a physical phone's browser. Tests use a deterministic fake `navigator.geolocation` and a file input. (The CRM is web-only; there are no native code paths.)
 - The preview screens (tracking, onboarding, settings) have no tests because they are not connected to the backend yet.
 - Lead CSV export ("Export this page") is a browser download and is not exercised by the tests.
 - The service worker and the PWA install flow.
@@ -87,5 +87,5 @@ The tests **create users and teams** in whichever backend they point at (unique 
 ## Test-environment notes
 
 - happy-dom's `Response.clone()` drops bodies, so `tests/setup.ts` buffers responses (as bytes). This is test-only code.
-- happy-dom's `FormData` serializer omits the closing boundary, drops binary bytes and ignores filenames, so `tests/multipartShim.ts` re-encodes uploads correctly. Test-only; real browsers and the Android WebView are unaffected.
+- happy-dom's `FormData` serializer omits the closing boundary, drops binary bytes and ignores filenames, so `tests/multipartShim.ts` re-encodes uploads correctly. Test-only; real browsers are unaffected.
 - The tests reuse one Redux store per file and reset it between cases (an RTK Query api object must not be attached to several stores).

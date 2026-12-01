@@ -16,7 +16,7 @@ This file replaces an earlier version that marked nearly every screen "completed
 | Dashboard (KPIs, trend, sources, pipeline, attendance today) and Reports (team, agent, attendance, visits, onboarding, funnel; date ranges; CSV) | admin web | role-scoped aggregates from the backend |
 | Dashboard (own numbers, target progress, 30-day activity) | agent mobile | |
 | Visits & Attendance monitoring (records, GPS links, flags, mark leave/absence, fix check-out) and Customer Visits (list, filters, drawer, photos, edit) | admin web | map links open OpenStreetMap; no coordinates are sent to third parties by the CRM |
-| Attendance (check in/out with GPS) and Customer visits (record with GPS + photos) | agent mobile | browser geolocation/file input; native Capacitor paths untested |
+| Attendance (check in/out with GPS) and Customer visits (record with GPS + photos) | agent mobile | browser geolocation / file input (camera or gallery) |
 | My leads, lead details, status, notes, new lead, follow-ups | agent mobile | respects the admin 'agents can create leads' setting |
 
 ## Preview only (sample data, marked "Preview" in the UI)
@@ -25,7 +25,7 @@ Field tracking, Onboarding/documents, Settings (admin web). The agent mobile app
 
 ## Not done
 
-- Native Capacitor features: camera, geolocation permissions, Android project, device testing (Phase 7). The GPS/photo code paths exist and the browser paths are tested; native paths are not. Mobile token storage uses `@capacitor/preferences` code that is untested on a device and is not encrypted storage.
+- Testing on physical phones' browsers (GPS permission prompts, camera capture). The CRM is web-only (Capacitor removed in Dec 2026); live tracking pings only while the Pilot's page is open.
 - Real map for tracking.
 - Frontend tests for preview screens.
 - Dependency upgrades flagged by `npm audit` (react-router 7, zod 4) are deferred; see `FRONTEND_TESTING.md`.

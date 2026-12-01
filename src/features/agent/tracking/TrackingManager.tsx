@@ -78,7 +78,16 @@ export const TrackingManager: React.FC = () => {
     const timer = window.setInterval(() => {
       void sendPing(activeSession.id);
     }, intervalMs);
-    return () => window.clearInterval(timer);
+    // Web app: browsers throttle or pause timers while the tab is hidden or the phone is locked. Send a fresh fix as
+    // soon as the Pilot comes back to the page so the server is up to date immediately.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void sendPing(activeSession.id);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
   }, [activeSession?.id, activeSession?.intervalSeconds, sendPing]);
 
   const handleAccept = async (id: string) => {
@@ -131,6 +140,9 @@ export const TrackingManager: React.FC = () => {
                   Reason: {activeSession.reason}
                   {lastPingAt ? ` · Last sent: ${formatDateTime(lastPingAt)}` : ''}
                 </p>
+                <p className="text-[11px] text-emerald-200/80 mt-0.5">
+                  Keep the CRM open in your browser: location is shared only while this page is open.
+                </p>
               </div>
             </div>
             <button
@@ -175,7 +187,7 @@ export const TrackingManager: React.FC = () => {
 
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <MapPin className="w-4 h-4 text-slate-400" />
-              <span>Your location is only shared while this session is active after you tap Accept.</span>
+              <span>Your location is only shared while this session is active after you tap Accept, and only while the CRM is open in your browser. Your browser will ask for location permission.</span>
             </div>
 
             <div className="grid grid-cols-2 gap-3 pt-2">
