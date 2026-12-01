@@ -39,6 +39,5 @@ coverage/
 Thumbs.db
 
 # Capacitor android build
-admin-web/android/
-agent-mobile/android/
+android/
 

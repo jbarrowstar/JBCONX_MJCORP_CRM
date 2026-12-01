@@ -1,4 +1,4 @@
-/** Attendance and customer-visit shapes shared by the admin web and the agent mobile app. */
+/** Attendance and customer-visit shapes used by the management and Pilot workspaces. */
 
 export const ATTENDANCE_STATUSES = ['present', 'half_day', 'absent', 'on_leave'] as const;
 export type AttendanceStatusValue = (typeof ATTENDANCE_STATUSES)[number];

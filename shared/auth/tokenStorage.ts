@@ -1,7 +1,7 @@
 /**
  * Where the JWT lives between page loads.
  * - Web: sessionStorage by default, localStorage when the user ticks "remember this device".
- * - Mobile (Capacitor): an adapter over @capacitor/preferences lives in the mobile app.
+ * - Mobile (Capacitor): an adapter over @capacitor/preferences lives in src/auth/tokenStorage.ts.
  * NOTE: neither is encrypted storage. Anything readable by script on the page (XSS) can read the token,
  * so keep third-party scripts out of the apps and keep the CSP tight.
  */

@@ -3,7 +3,7 @@
  *
  * True only when BOTH hold:
  *   1. the app runs on the Vite dev server (`npm run dev`), and
- *   2. VITE_ENABLE_MOCK_AUTH=true is set (e.g. in admin-web/.env.development.local).
+ *   2. VITE_ENABLE_MOCK_AUTH=true is set (e.g. in .env.development.local, or `npm run dev:mock`).
  *
  * `import.meta.env.DEV` is replaced with the literal `false` in every production build, so this constant is
  * `false` there and the mock backend is removed from the bundle — it cannot be switched on in production.

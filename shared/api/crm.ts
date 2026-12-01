@@ -1,4 +1,4 @@
-/** Lead / follow-up / pipeline / campaign / Meta integration types and display config shared by admin web and Pilot mobile apps. */
+/** Lead / follow-up / pipeline / campaign / Meta integration types and display config shared by the management and Pilot workspaces. */
 
 export const LEAD_STATUSES = ['new', 'assigned', 'contacted', 'interested', 'meeting_scheduled', 'converted', 'lost'] as const;
 export type LeadStatusValue = (typeof LEAD_STATUSES)[number];

@@ -63,30 +63,28 @@ $env:NODE_ENV="production"; npm start
 
 Put it behind HTTPS (reverse proxy / platform), set `TRUST_PROXY=true`, set `CORS_ORIGINS`, and point `UPLOAD_DIR` at a persistent, backed-up folder (documents and photos live there). Full checklist: `docs/DEPLOYMENT_GUIDE.md`.
 
-## 3. Frontend (admin web + agent mobile)
+## 3. Frontend (single CRM app: management workspace + Pilot workspace)
 
 ```powershell
 # unzip jbconx-crm-frontend.zip -> folder JBCONX_MJCORP_CRM
 cd E:\Ongoing\JBCONX_MJCORP_CRM
-npm install                      # one install at the repo root covers both apps (npm workspaces)
+npm install                      # one package, one install
 ```
 
-Create the two env files (each app needs to know where the API is):
+Create the env file (where the API is):
 
 ```powershell
-copy admin-web\.env.example admin-web\.env
-copy agent-mobile\.env.example agent-mobile\.env
-# both contain:  VITE_API_BASE_URL=http://localhost:5000/api/v1
+copy .env.example .env
+# contains:  VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
 
 Run:
 
 ```powershell
-npm run dev            # admin on http://localhost:3000 and mobile on http://localhost:3001
-# or one at a time:  npm run dev:admin   /   npm run dev:mobile
+npm run dev            # the single CRM app on http://localhost:3000 (every role signs in there)
 ```
 
-Production builds: `npm run build` (outputs `admin-web/dist` and `agent-mobile/dist`). `VITE_API_BASE_URL` is read **at build time**: set it to your real HTTPS API before building (the build refuses to run without it in production).
+Production build: `npm run build` (outputs `dist/`). `VITE_API_BASE_URL` is read **at build time**: set it to your real HTTPS API before building (the build refuses to run without it in production).
 
 ## 4. First-run walkthrough (5 minutes)
 
@@ -95,11 +93,11 @@ Production builds: `npm run build` (outputs `admin-web/dist` and `agent-mobile/d
 3. **Team Management → Create team**: pick the Team Leader, then **Manage roster → Add agents**.
 4. **Lead Management → New lead**: create a lead and assign it to an agent. Open it to see the timeline, change status, schedule a follow-up.
 5. Open **Dashboard** and **Reports & Analytics** to see the numbers update as you work.
-6. Open **http://localhost:3001** and sign in as that Field Agent: dashboard, My leads, lead details, notes, status, follow-ups, **Attendance** (check in / out) and **Visits** (record a visit with notes and a photo). Then look at **Visits & Attendance** and **Customer Visits** in the admin app.
+6. Sign out, then sign in **on the same page** as that Field Agent (Pilot). They land in the Pilot workspace (`/agent/dashboard`): dashboard, My leads, lead details, notes, status, follow-ups, **Attendance** (check in / out) and **Visits** (record a visit with notes and a photo). Then sign in again as a manager and look at **Visits & Attendance** and **Customer Visits**.
 
    Browsers only allow location access on `https://` pages or `http://localhost`, and ask the user for permission. For a phone on your network use HTTPS (a deployed URL or a tunnel). The agent app on a real phone is set up properly in Phase 7.
 
-Notes: field agents cannot sign in to the admin web and managers cannot sign in to the mobile app (by design). A user can change their own password from the key icon in the admin header; admins reset other users' passwords from Staff Management.
+Notes: everyone uses the same sign-in page; the role decides the workspace. Pilots can only open the Pilot workspace (`/agent/*`) and management roles only the management workspace (`/admin/*`) (by design). A user can change their own password from the key icon in the admin header; admins reset other users' passwords from Staff Management.
 
 ## 5. Tests
 
@@ -118,8 +116,8 @@ npm test                          # 84 tests
 $env:VITE_API_BASE_URL="http://localhost:5000/api/v1"
 $env:E2E_ADMIN_EMAIL="<that backend's super admin email>"
 $env:E2E_ADMIN_PASSWORD="<its password>"
-npm test -w admin-web             # 103 tests
-npm test -w agent-mobile          # 39 tests
+npm test                          # management + Pilot suites (tests/ and tests/agent/)
+npm run test:smoke                # no backend needed: unified-app smoke tests against the mock API
 ```
 
 Type checks: `npm run typecheck` (frontend root) and `npm run typecheck` (backend).

@@ -1,6 +1,6 @@
 # Mock mode (development-only UI testing without the backend)
 
-Mock mode lets you sign in to **both** the Admin web portal and the Field Agent portal and use every
+Mock mode lets you sign in to the unified CRM as **any role** (management workspace or Pilot workspace) and use every
 integrated screen **without the CRM backend** (`localhost:5000`). It exists only so the frontend can be
 tested while the backend is unavailable.
 
@@ -16,43 +16,33 @@ From the frontend root (`JBCONX_MJCORP_CRM`):
 
 ```bash
 npm install --legacy-peer-deps     # first time only
-npm run dev:mock                   # starts BOTH apps in mock mode
+npm run dev:mock                   # the single CRM app in mock mode -> http://localhost:3000
 ```
 
-Or one app at a time:
+Every role signs in on the same page (http://localhost:3000/login). Management roles land on
+`/admin/dashboard`, Pilots (field agents) on `/agent/dashboard`.
 
-```bash
-npm run dev:admin:mock     # Admin portal  -> http://localhost:3000
-npm run dev:mobile:mock    # Agent portal  -> http://localhost:3001
-```
-
-| App | URL |
-| --- | --- |
-| Admin web portal | http://localhost:3000 |
-| Field Agent portal | http://localhost:3001 |
-
-`dev:mock` runs Vite with `--mode mock`, which loads `admin-web/.env.mock` and `agent-mobile/.env.mock`
-(`VITE_ENABLE_MOCK_AUTH=true`).
+`dev:mock` runs Vite with `--mode mock`, which loads `.env.mock` (`VITE_ENABLE_MOCK_AUTH=true`).
 
 ## 2. Mock credentials
 
 Every mock account uses the password **`password123`**. In mock mode the login page also shows buttons
 that fill these in for you.
 
-| Portal | Role (application role) | Email | Lands on |
+| Workspace | Role (application role) | Email | Lands on |
 | --- | --- | --- | --- |
-| Admin | Super Admin (`super_admin`) | `admin@jbconx.com` | `/admin/dashboard` |
-| Admin | Marketing Manager (`marketing_manager`) | `manager@jbconx.com` | `/admin/dashboard` |
-| Admin | Team Leader (`team_leader`, team *Alpha*) | `leader@jbconx.com` | `/admin/dashboard` (team scope) |
-| Agent | Field Agent (`field_agent`, team *Alpha*) | `agent.miller@jbconx.com` | `/dashboard` |
+| Management | Super Admin (`super_admin`) | `admin@jbconx.com` | `/admin/dashboard` |
+| Management | Marketing Manager (`marketing_manager`) | `manager@jbconx.com` | `/admin/dashboard` |
+| Management | Team Leader (`team_leader`, team *Alpha*) | `leader@jbconx.com` | `/admin/dashboard` (team scope) |
+| Pilot | Field Agent / Pilot (`field_agent`, team *Alpha*) | `agent.miller@jbconx.com` | `/agent/dashboard` |
 
 Other seeded staff (e.g. `priya@jbconx.com`, `ravi@jbconx.com`) also sign in with `password123`.
-Accounts you create on the Staff page sign in with the password you gave them, in that same app.
+Accounts you create on the Staff page sign in with the password you gave them.
 
-Role separation is the app's normal behaviour and is unchanged:
+Role separation is enforced by the role-aware routes of the single app:
 
-- The Admin portal rejects field-agent accounts ("This account is for the Field Agent mobile app").
-- The Agent portal rejects management accounts ("This app is for Field Agents…").
+- Pilots can only open `/agent/*`; opening a management URL sends them to their own dashboard.
+- Management roles can only open `/admin/*`; opening a Pilot URL sends them to the management dashboard.
 - Route guards still apply: e.g. a Team Leader opening `/admin/settings` is sent back to the dashboard,
   and signed-out users are sent to `/login`.
 
@@ -84,8 +74,9 @@ visits and follow-ups), so dashboards and "today/overdue" views always have some
 ## 4. How the mock data behaves
 
 - Stored in the browser's `localStorage` (key `jbconx.mock.db.v1`), so it **survives page reloads**.
-- **Per app:** the Admin (port 3000) and Agent (port 3001) portals are different browser origins, so each
-  keeps its **own copy**. A lead created in the Admin portal does not appear in the Agent portal.
+- **One copy for every role:** management users and Pilots use the same application (one origin), so a lead
+  assigned by a manager immediately appears in the Pilot's "My leads", and a Pilot's check-in shows up in
+  Visits & Attendance.
 - Uploaded visit photos are kept in memory for the current browser session only. After a reload they
   show as "Unavailable".
 - **Reset:** click the **MOCK MODE** pill → **Reset mock data** (restores the sample data and signs you out).
@@ -94,7 +85,7 @@ visits and follow-ups), so dashboards and "today/overdue" views always have some
 ## 5. What still needs the real backend
 
 - Real accounts, real data, and anything persisted to MongoDB.
-- Shared data between the Admin and Agent portals (and between browsers / machines).
+- Shared data between browsers / machines.
 - Server-side validation and business rules beyond what the mock imitates. The mock mirrors the main
   rules but is **not** the source of truth. Always re-test against the backend.
 - Real document/photo storage and downloads.
@@ -114,12 +105,10 @@ Mock mode is only active when **both** are true:
 So to use the real backend, run the normal scripts:
 
 ```bash
-npm run dev            # both apps, real backend
-npm run dev:admin      # admin only
-npm run dev:mobile     # agent only
+npm run dev            # the single CRM app, real backend -> http://localhost:3000
 ```
 
-The apps then call `VITE_API_BASE_URL` (default `http://localhost:5000/api/v1`) exactly as before.
+The app then calls `VITE_API_BASE_URL` (default `http://localhost:5000/api/v1`) exactly as before.
 When Pravin's backend is running (see `RUN_INSTRUCTIONS.md`), sign in with real accounts.
 
 - If you had signed in with a mock account, the stored mock token is rejected by the real backend and
@@ -145,9 +134,10 @@ When Pravin's backend is running (see `RUN_INSTRUCTIONS.md`), sign in with real 
 | `shared/mock/MockModeBanner.tsx` | The MOCK MODE pill + reset |
 | `shared/mock/MockCredentialsHint.tsx` | Test-account buttons on the login pages |
 | `shared/api/createBaseQuery.ts` | Optional `mockTransport` (unused unless mock mode is on) |
-| `admin-web/src/redux/services/baseApi.ts`, `agent-mobile/src/redux/services/baseApi.ts` | Pass the mock transport in dev mock mode |
-| `admin-web/src/App.tsx`, `agent-mobile/src/App.tsx` | Show the banner in mock mode |
-| `admin-web/src/features/auth/LoginPage.tsx`, `agent-mobile/src/features/auth/AgentLoginPage.tsx` | Show test accounts; skip the server logout call in mock mode |
+| `src/redux/services/baseApi.ts` | Pass the mock transport in dev mock mode |
+| `src/App.tsx` | Show the banner in mock mode |
+| `src/features/auth/LoginPage.tsx` | Show test accounts (all four roles); skip the server logout call in mock mode |
 | `shared/components/AuthedImage.tsx` | Show photos uploaded in mock mode |
-| `admin-web/.env.mock`, `agent-mobile/.env.mock` | `VITE_ENABLE_MOCK_AUTH=true` for `--mode mock` |
-| `*/src/vite-env.d.ts`, `package.json` files | Env typing and the `dev:*mock` scripts |
+| `.env.mock` | `VITE_ENABLE_MOCK_AUTH=true` for `--mode mock` |
+| `src/vite-env.d.ts`, `package.json` | Env typing and the `dev:mock` / `test:smoke` scripts |
+| `tests/smoke/*`, `vitest.smoke.config.ts` | Smoke tests of the unified app that run against the mock API (`npm run test:smoke`) |

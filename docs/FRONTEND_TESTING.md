@@ -1,5 +1,14 @@
 # Frontend Testing (Phase 3)
 
+> **Update (Dec 2026, unified frontend):** `admin-web` and `agent-mobile` were consolidated into one application.
+> The management suites now live in `tests/*.test.tsx` and the Pilot suites in `tests/agent/*.test.tsx`; both run with
+> `npm test` from the repository root. The figures below are from the last run against a test backend (21 Nov 2026)
+> and refer to the old folder names. The auth suites were updated for the unified sign-in (a Pilot signing in on the
+> shared page now gets the Pilot workspace instead of an error, and vice versa). New: `npm run test:smoke` runs
+> backend-free smoke tests against the mock API (`tests/smoke/`, 21 tests): unified sign-in, role routing and
+> navigation, legacy URLs, sign-out, overlay behaviour (portal, focus, scroll lock, Escape order, pinned actions) and
+> the Change password dialog.
+
 All figures below were **executed**, not assumed. Date of run: 21 Nov 2026.
 
 ## What the tests are
@@ -59,8 +68,7 @@ Also executed: `tsc --noEmit` and `npm run build` for both apps (0 type errors; 
 export VITE_API_BASE_URL="http://localhost:5000/api/v1"
 export E2E_ADMIN_EMAIL="<super admin email of the TEST backend>"
 export E2E_ADMIN_PASSWORD="<its password>"
-npm test -w admin-web
-npm test -w agent-mobile
+npm test                 # tests/*.test.tsx (management) + tests/agent/*.test.tsx (Pilot)
 ```
 
 The tests **create users and teams** in whichever backend they point at (unique names per run, nothing is deleted). Use a disposable database. Set high `RATE_LIMIT_MAX`/`LOGIN_RATE_LIMIT_MAX` on that backend or the login limiter will interfere.

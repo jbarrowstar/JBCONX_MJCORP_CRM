@@ -1,0 +1,27 @@
+@import '../../shared/styles/ui.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-primary: #00529C;
+  --color-secondary: #6096BA;
+  --color-bg: #F4F6FA;
+}
+
+body {
+  margin: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Faster, double-tap-zoom-free taps on touch screens (phones, tablets, the Android app). */
+a,
+button,
+[role='button'],
+input,
+select,
+textarea,
+label {
+  touch-action: manipulation;
+}

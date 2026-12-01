@@ -11,26 +11,30 @@ truth for the contract. This document lists what the frontend **calls and relies
 
 ## 1. Architecture at a glance
 
-| | Admin web portal | Field Agent portal |
+One frontend application (since Dec 2026; previously two apps, `admin-web` and `agent-mobile`):
+
+| | Management workspace | Pilot (Field Agent) workspace |
 | --- | --- | --- |
-| Folder | `admin-web/` | `agent-mobile/` (web + Capacitor Android) |
-| Dev URL | http://localhost:3000 | http://localhost:3001 |
+| Folder | `src/` (single app at the repository root) | same app (`src/features/agent/*`), also packaged with Capacitor for Android |
+| Dev URL | http://localhost:3000 | http://localhost:3000 (same server) |
 | Roles allowed | `super_admin`, `marketing_manager`, `team_leader` | `field_agent` |
-| Routes | `/login`, `/admin/*` | `/login`, `/dashboard`, `/leads`, `/attendance`, `/visits`, `/profile` |
+| Routes | `/login`, `/admin/*` | `/login`, `/agent/dashboard`, `/agent/leads`, `/agent/attendance`, `/agent/visits`, `/agent/profile` |
 
 - React 18 + Vite 5 + TypeScript, Redux Toolkit + **RTK Query** for all API calls, Tailwind CSS.
+- One sign-in page for every role (`POST /auth/login`); the user's `role` decides the workspace. Old Pilot URLs
+  (`/dashboard`, `/leads`, …) redirect to the matching `/agent/*` screen.
 - Shared code lives in `shared/`: API types (`shared/api/*.ts`), the base query (`shared/api/createBaseQuery.ts`),
   auth helpers (`shared/auth/*`), shared components, and the dev-only mock (`shared/mock/*`).
-- API services: `admin-web/src/redux/services/*.ts` and `agent-mobile/src/redux/services/*.ts`
-  (`authApi`, `crmApi`, `staffApi`, `teamApi`, `fieldApi`, `dashboardApi`).
+- API services: `src/redux/services/*.ts` (`authApi`, `crmApi`, `staffApi`, `teamApi`, `fieldApi`, `dashboardApi`),
+  one RTK Query API for the whole app. The endpoints and request/response shapes are unchanged.
 
 ## 2. API base URL
 
-- `VITE_API_BASE_URL` (see each app's `.env.example`), **including** `/api/v1`, e.g. `http://localhost:5000/api/v1`.
+- `VITE_API_BASE_URL` (see `.env.example`), **including** `/api/v1`, e.g. `http://localhost:5000/api/v1`.
 - Dev default when unset: `http://localhost:5000/api/v1`. A **production build without it fails on purpose**
   (`resolveApiBaseUrl`).
 - Request timeout: 30 s.
-- **CORS:** allow the frontend origins (`http://localhost:3000`, `http://localhost:3001`; for the Android build
+- **CORS:** allow the frontend origins (`http://localhost:3000`; for the Android build
   `capacitor://localhost` and `http://localhost`), the `Authorization` and `Content-Type` headers, and the methods
   `GET, POST, PATCH, DELETE`.
 
@@ -242,10 +246,8 @@ live GPS tracking, document uploads other than visit photos, and self-service pr
 
 ## 9. Known frontend items to be aware of
 
-- `admin-web` **`npm run build` currently fails at `tsc`** because of 20 pre-existing type errors in **unrouted legacy files**
-  (`src/features/agent/*`, `src/components/mobile/*`, `src/features/agents/AgentManagementPage.tsx`,
-  `src/features/auth/AdminLoginPage.tsx`, `src/features/auth/UnifiedLoginPage.tsx`). The app itself compiles and
-  `npx vite build` succeeds. `agent-mobile` builds cleanly.
+- `npm run build` (`tsc && vite build`) passes: the unrouted legacy files that used to break `tsc` were removed
+  during the consolidation into one app.
 - The integration tests (`npm test` in each app) need a running **test** backend (`docs/FRONTEND_TESTING.md`).
 - `npm audit` (runtime deps): `react-router-dom` 6.x (moderate) and `zod` 3.x (high, oversized-input memory use).
   The fixes are major-version upgrades and have not been applied yet.

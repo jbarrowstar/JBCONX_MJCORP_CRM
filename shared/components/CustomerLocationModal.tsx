@@ -4,6 +4,7 @@ import type { LeadDto } from '../api/crm';
 import { formatDateTime } from '../api/crm';
 import { directionsUrl, formatCoords, mapsUrl } from '../api/fieldwork';
 import { LeafletMap } from './LeafletMap';
+import { OverlayPortal, useOverlay } from './Overlay';
 
 export interface CustomerLocationPayload {
   latitude: number;
@@ -76,6 +77,7 @@ export const CustomerLocationModal: React.FC<CustomerLocationModalProps> = ({
 
   const [locating, setLocating] = useState(false);
   const [saving, setSaving] = useState(false);
+  const dialogRef = useOverlay<HTMLDivElement>(onClose, saving);
   const [err, setErr] = useState<string | null>(null);
 
   const parsedLat = Number(lat);
@@ -158,13 +160,16 @@ export const CustomerLocationModal: React.FC<CustomerLocationModalProps> = ({
   const mapCenter: [number, number] = hasValidCoords ? [parsedLat, parsedLng] : [20.5937, 78.9629];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <OverlayPortal>
+    <div data-overlay className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       <div className="absolute inset-0 bg-slate-950/45 animate-fade-in" aria-hidden onClick={() => !saving && onClose()} />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label="Save Customer Location"
-        className="relative bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-xl shadow-overlay border border-slate-200 overflow-hidden max-h-[92vh] flex flex-col animate-slide-up"
+        tabIndex={-1}
+        className="relative bg-white w-full sm:max-w-2xl rounded-t-2xl sm:rounded-xl shadow-overlay border border-slate-200 overflow-hidden overlay-panel flex flex-col animate-slide-up outline-none"
       >
         <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-4 flex-shrink-0">
           <div>
@@ -176,7 +181,7 @@ export const CustomerLocationModal: React.FC<CustomerLocationModalProps> = ({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-5 overflow-y-auto scroll-thin space-y-4">
+        <form onSubmit={handleSubmit} className="modal-body flex-1 min-h-0 p-5 overflow-y-auto overscroll-contain scroll-thin space-y-4">
           {err && (
             <div role="alert" className="text-[13px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2.5">
               {err}
@@ -332,7 +337,7 @@ export const CustomerLocationModal: React.FC<CustomerLocationModalProps> = ({
             </span>
           </label>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="modal-actions">
             <button type="button" onClick={onClose} disabled={saving} className="btn btn-secondary">
               Cancel
             </button>
@@ -343,5 +348,6 @@ export const CustomerLocationModal: React.FC<CustomerLocationModalProps> = ({
         </form>
       </div>
     </div>
+    </OverlayPortal>
   );
 };

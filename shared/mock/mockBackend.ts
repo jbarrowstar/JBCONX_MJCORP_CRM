@@ -5,7 +5,7 @@
  *   Production builds never include or load this file.
  * - Answers the same endpoints, wire format ({ success, data, message, meta }) and error codes the real
  *   backend uses, so screens behave as they will against the real API.
- * - Data lives in the browser (localStorage, per app/origin). NOTHING is sent to the server or saved to MongoDB.
+ * - Data lives in the browser (localStorage, per origin). NOTHING is sent to the server or saved to MongoDB.
  */
 import type { FetchArgs } from '@reduxjs/toolkit/query';
 import type { User, UserRole } from '../types';
