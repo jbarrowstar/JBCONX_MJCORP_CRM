@@ -76,6 +76,7 @@ describe('creating a lead', () => {
     expect(await within(sheet).findByText('Enter the customer name')).toBeInTheDocument();
     expect(within(sheet).getByText('Enter a valid mobile number')).toBeInTheDocument();
     expect(within(sheet).getByText('Choose a source')).toBeInTheDocument();
+    expect(within(sheet).getByText('Select a product or service of interest')).toBeInTheDocument();
 
     const name = `Field Lead ${uid()}`;
     const mobile = `9${Math.floor(100000000 + Math.random() * 899999999)}`;
@@ -84,7 +85,7 @@ describe('creating a lead', () => {
     await ctx.user.type(within(sheet).getByLabelText('City *'), 'Thane');
     await ctx.user.type(within(sheet).getByLabelText('State *'), 'MH');
     await ctx.user.selectOptions(within(sheet).getByLabelText('Source *'), await within(sheet).findByRole('option', { name: 'Field Visit' }));
-    await ctx.user.type(within(sheet).getByLabelText('Product / service of interest *'), 'Water purifier');
+    await ctx.user.selectOptions(within(sheet).getByLabelText('Product / service of interest *'), 'Home & Building Construction');
     const due = new Date(Date.now() + 86400000);
     const pad = (n: number) => String(n).padStart(2, '0');
     fireEvent.change(within(sheet).getByLabelText('First follow-up (call)'), { target: { value: `${due.getFullYear()}-${pad(due.getMonth() + 1)}-${pad(due.getDate())}T11:00` } });
@@ -92,7 +93,7 @@ describe('creating a lead', () => {
 
     expect(await screen.findByText(/Lead LD-\d{6} created\./)).toBeInTheDocument();
     const found = await call(`/leads?search=${mobile}`, { token: await loginApi(agent.email) });
-    expect(found.data[0]).toMatchObject({ customerName: name, status: 'assigned', assignedAgentId: agent.id, teamId: team.id, interestedService: 'Water purifier' });
+    expect(found.data[0]).toMatchObject({ customerName: name, status: 'assigned', assignedAgentId: agent.id, teamId: team.id, interestedService: 'Home & Building Construction' });
     expect(found.data[0].nextFollowUpAt).toBeTruthy();
     expect(await screen.findByRole('dialog', { name: new RegExp(name) })).toBeInTheDocument(); // detail sheet opened
   });
@@ -107,7 +108,7 @@ describe('creating a lead', () => {
     await ctx.user.type(within(sheet).getByLabelText('City *'), 'Pune');
     await ctx.user.type(within(sheet).getByLabelText('State *'), 'MH');
     await ctx.user.selectOptions(within(sheet).getByLabelText('Source *'), await within(sheet).findByRole('option', { name: 'Referral' }));
-    await ctx.user.type(within(sheet).getByLabelText('Product / service of interest *'), 'Solar');
+    await ctx.user.selectOptions(within(sheet).getByLabelText('Product / service of interest *'), 'Home Renovation & Remodeling');
     await ctx.user.click(within(sheet).getByRole('button', { name: 'Create lead' }));
     expect(await within(sheet).findByRole('alert')).toHaveTextContent(/already exists/i);
     await ctx.user.click(within(sheet).getByRole('button', { name: /create anyway/i }));

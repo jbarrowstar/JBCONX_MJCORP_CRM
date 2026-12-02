@@ -106,6 +106,7 @@ describe('creating and editing leads', () => {
     expect(await within(dialog).findByText('Enter the customer name')).toBeInTheDocument();
     expect(within(dialog).getByText('Enter a valid mobile number')).toBeInTheDocument();
     expect(within(dialog).getByText('Choose a source')).toBeInTheDocument();
+    expect(within(dialog).getByText('Select a product or service of interest')).toBeInTheDocument();
     await ctx.user.type(within(dialog).getByLabelText('Email'), 'nope');
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Create lead' }));
     expect(await within(dialog).findByText('Enter a valid email')).toBeInTheDocument();
@@ -124,7 +125,7 @@ describe('creating and editing leads', () => {
     await ctx.user.type(within(dialog).getByLabelText('City *'), 'Nagpur');
     await ctx.user.type(within(dialog).getByLabelText('State *'), 'MH');
     await choose(ctx, dialog, 'Lead source *', 'Referral');
-    await ctx.user.type(within(dialog).getByLabelText('Product / service of interest *'), 'Rooftop solar');
+    await choose(ctx, dialog, 'Product / service of interest *', 'Home & Building Construction');
     await choose(ctx, dialog, 'Priority', 'Urgent');
     await choose(ctx, dialog, 'Team', w.team.name);
     await choose(ctx, dialog, 'Assign to Pilot', new RegExp(w.agent.name));
@@ -153,7 +154,7 @@ describe('creating and editing leads', () => {
     await ctx.user.type(within(dialog).getByLabelText('City *'), 'Surat');
     await ctx.user.type(within(dialog).getByLabelText('State *'), 'GJ');
     await choose(ctx, dialog, 'Lead source *', 'Referral');
-    await ctx.user.type(within(dialog).getByLabelText('Product / service of interest *'), 'Solar');
+    await choose(ctx, dialog, 'Product / service of interest *', 'Interior & Exterior Design');
     await ctx.user.click(within(dialog).getByRole('button', { name: 'Create lead' }));
     expect(await within(dialog).findByText(/already on another lead/)).toBeInTheDocument();
     expect((await call(`/leads?search=${unassigned.mobileNumber}`, { token: w.adminToken })).data).toHaveLength(1);

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PRIORITIES, PRIORITY_LABELS, localInputToIso, type LeadDto, type PriorityValue } from '@shared/api/crm';
+import { INTERESTED_SERVICES, PRIORITIES, PRIORITY_LABELS, localInputToIso, type LeadDto, type PriorityValue } from '@shared/api/crm';
 import { normalizeError } from '@shared/api/errors';
 import { Sheet, fieldClass, labelClass } from '../../../components/common/Sheet';
 import { useAppDispatch } from '../../../redux/hooks';
@@ -22,7 +22,7 @@ const validate = (v: Values, editing: boolean): Record<string, string> => {
   if (v.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.email.trim())) e.email = 'Enter a valid email';
   if (!v.city.trim()) e.city = 'Enter the city';
   if (!v.state.trim()) e.state = 'Enter the state';
-  if (!v.interestedService.trim()) e.interestedService = 'Enter the product or service';
+  if (!v.interestedService.trim()) e.interestedService = 'Select a product or service of interest';
   return e;
 };
 
@@ -45,6 +45,8 @@ export const LeadFormSheet: React.FC<{ lead?: LeadDto; onClose: () => void; onSa
   const set = <K extends keyof Values>(k: K, val: Values[K]) => setV((cur) => ({ ...cur, [k]: val }));
   const sources = [...(settings?.operational.leadSources ?? [])];
   if (lead?.leadSource && !sources.includes(lead.leadSource)) sources.unshift(lead.leadSource);
+  const services: string[] = [...INTERESTED_SERVICES];
+  if (lead?.interestedService && !services.includes(lead.interestedService)) services.unshift(lead.interestedService);
 
   const save = async (allowDuplicate = false) => {
     setServerError(null);
@@ -149,7 +151,10 @@ export const LeadFormSheet: React.FC<{ lead?: LeadDto; onClose: () => void; onSa
         )}
         <div>
           <label htmlFor="m-lf-service" className={labelClass}>Product / service of interest *</label>
-          <input id="m-lf-service" className={fieldClass} value={v.interestedService} onChange={(e) => set('interestedService', e.target.value)} />
+          <select id="m-lf-service" required className={fieldClass} value={v.interestedService} onChange={(e) => set('interestedService', e.target.value)}>
+            <option value="">Select a service...</option>
+            {services.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
           {fe('interestedService')}
         </div>
         <div>

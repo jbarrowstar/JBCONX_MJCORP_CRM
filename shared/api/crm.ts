@@ -119,6 +119,15 @@ export const FOLLOWUP_TYPE_LABELS: Record<FollowUpTypeValue, string> = {
 
 export type FollowUpDisplayStatus = 'pending' | 'overdue' | 'completed' | 'cancelled';
 
+export const INTERESTED_SERVICES = [
+  'Home & Building Construction',
+  'Home Renovation & Remodeling',
+  'Interior & Exterior Design',
+  'Verified Professional Hiring',
+  'AI Site & Project Management',
+] as const;
+export type InterestedServiceValue = (typeof INTERESTED_SERVICES)[number];
+
 export interface Ref {
   id: string;
   name: string;

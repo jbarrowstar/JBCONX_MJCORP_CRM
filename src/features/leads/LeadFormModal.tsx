@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { fieldErrors, normalizeError } from '@shared/api/errors';
 import {
-  PRIORITIES, PRIORITY_LABELS, SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABELS, localInputToIso,
+  INTERESTED_SERVICES, PRIORITIES, PRIORITY_LABELS, SOCIAL_PLATFORMS, SOCIAL_PLATFORM_LABELS, localInputToIso,
   type LeadDto, type PriorityValue, type SocialPlatformValue,
 } from '@shared/api/crm';
 import { Modal } from '../../components/common/Modal';
@@ -26,7 +26,7 @@ const schema = z.object({
   city: z.string().trim().min(1, 'Enter the city').max(80),
   state: z.string().trim().min(1, 'Enter the state').max(80),
   leadSource: z.string().min(1, 'Choose a source'),
-  interestedService: z.string().trim().min(1, 'Enter the product or service of interest').max(120),
+  interestedService: z.string().trim().min(1, 'Select a product or service of interest').max(120),
   priority: z.enum(PRIORITIES),
   remarks: z.string().trim().max(2000),
   teamId: z.string(),
@@ -82,6 +82,12 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
     if (lead?.leadSource && !list.includes(lead.leadSource)) list.unshift(lead.leadSource);
     return list;
   }, [settings, lead]);
+
+  const services = useMemo(() => {
+    const list: string[] = [...INTERESTED_SERVICES];
+    if (lead?.interestedService && !list.includes(lead.interestedService)) list.unshift(lead.interestedService);
+    return list;
+  }, [lead]);
 
   const submit = async (v: Form, allowDuplicate = false) => {
     setServerError(null);
@@ -205,7 +211,12 @@ export const LeadFormModal: React.FC<Props> = ({ lead, onClose, onSaved }) => {
           </div>
           <div>
             <label htmlFor="lf-service" className={label}>Product / service of interest *</label>
-            <input id="lf-service" className={input} {...register('interestedService')} />
+            <Controller control={control} name="interestedService" render={({ field }) => (
+              <select id="lf-service" required className={input} {...field}>
+                <option value="">Select a service...</option>
+                {services.map((s) => <option key={s} value={s}>{s}</option>)}
+              </select>
+            )} />
             {err('interestedService')}
           </div>
           <div>
